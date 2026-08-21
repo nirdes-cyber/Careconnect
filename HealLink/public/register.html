@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@4.6.0/fonts/remixicon.css" rel="stylesheet" />
+  <link rel="stylesheet" href="/HealLink/assets/css/style.css" />
+  <link rel="stylesheet" href="/HealLink/assets/css/responsive.css" />
+  <title>CareConnect | Register</title>
+  <style>
+    .auth-section {
+      padding: 140px 20px 40px;
+      background: linear-gradient(135deg, #f8fafc 0%, #eef2ff 100%);
+    }
+
+    .auth-card {
+      max-width: 1100px;
+      margin: 0 auto;
+      background: #fff;
+      border-radius: 28px;
+      overflow: hidden;
+      box-shadow: 0 25px 60px rgba(79, 70, 229, 0.12);
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+    }
+
+    .auth-visual {
+      background: linear-gradient(135deg, #4f46e5 0%, #312e81 100%);
+      color: #fff;
+      padding: 60px 45px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .auth-badge {
+      display: inline-block;
+      align-self: flex-start;
+      padding: 10px 18px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      font-size: 0.82rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 20px;
+    }
+
+    .auth-visual h1 {
+      font-size: clamp(2rem, 4vw, 3rem);
+      line-height: 1.2;
+      margin-bottom: 18px;
+      font-weight: 800;
+    }
+
+    .auth-visual p {
+      font-size: 1.05rem;
+      line-height: 1.8;
+      color: rgba(255, 255, 255, 0.8);
+      margin-bottom: 28px;
+    }
+
+    .auth-points {
+      display: grid;
+      gap: 14px;
+    }
+
+    .auth-points li {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 1rem;
+      color: rgba(255, 255, 255, 0.92);
+    }
+
+    .auth-points i {
+      width: 32px;
+      height: 32px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      font-size: 1rem;
+    }
+
+    .auth-form-panel {
+      padding: 60px 45px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .auth-form-wrap {
+      width: 100%;
+      max-width: 420px;
+    }
+
+    .auth-form-wrap h2 {
+      font-size: 2rem;
+      color: #1e293b;
+      margin-bottom: 10px;
+    }
+
+    .auth-subtitle {
+      color: #64748b;
+      margin-bottom: 28px;
+      line-height: 1.7;
+    }
+
+    .auth-form {
+      display: grid;
+      gap: 18px;
+    }
+
+    .input-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .input-group {
+      display: grid;
+      gap: 10px;
+    }
+
+    .input-group label {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #334155;
+    }
+
+    .input-group input,
+    .input-group select {
+      width: 100%;
+      padding: 14px 16px;
+      border-radius: 14px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      font-size: 1rem;
+      transition: 0.3s ease;
+    }
+
+    .input-group input:focus,
+    .input-group select:focus {
+      outline: none;
+      border-color: #4f46e5;
+      box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.08);
+      background: #fff;
+    }
+
+    .auth-btn {
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #4f46e5 0%, #312e81 100%);
+      color: #fff;
+      padding: 15px 20px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      box-shadow: 0 15px 25px rgba(79, 70, 229, 0.2);
+    }
+
+    .auth-btn:hover {
+      transform: translateY(-2px);
+    }
+
+    .switch-text {
+      text-align: center;
+      color: #64748b;
+      margin-top: 8px;
+    }
+
+    .switch-text a {
+      color: #4f46e5;
+      font-weight: 600;
+    }
+
+    @media (max-width: 860px) {
+      .auth-card {
+        grid-template-columns: 1fr;
+      }
+
+      .auth-visual,
+      .auth-form-panel {
+        padding: 40px 25px;
+      }
+
+      .input-row {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <nav>
+    <div class="nav__header">
+      <div class="nav__logo">
+        <a href="/HealLink/public/index.html">
+          <img src="/HealLink/assets/image/logowhite.png" alt="logo" class="logo-white" />
+          <img src="/HealLink/assets/image/logo.png" alt="logo" class="logo-dark" />
+        </a>
+      </div>
+      <div class="nav__menu__btn" id="menu-btn">
+        <i class="ri-menu-4-line"></i>
+      </div>
+    </div>
+    <!-- navbar items  -->
+    <ul class="nav__links" id="nav-links">
+      <li><a href="/HealLink/public/index.html">Home</a></li>
+      <li><a href="/HealLink/public/about.html">About</a></li>
+      <li><a href="/HealLink/public/features.html">Features</a></li>
+      <li><a href="/HealLink/public/works.html">How It Works</a></li>
+      <li><a href="/HealLink/public/faq.html">FAQ</a></li>
+      <li><a href="/HealLink/public/contact.html">Contact</a></li>
+      <li><a href="/HealLink/public/login.html">Login</a></li>
+      <li><a href="/HealLink/public/register.html" class="register-btn">Register</a></li>
+    </ul>
+  </nav>
+
+  <main class="auth-section">
+    <div class="auth-card">
+      <div class="auth-visual">
+        <span class="auth-badge">Join us</span>
+        <h1>Create your CareConnect account</h1>
+        <p>
+          Begin your journey toward better mental wellness with compassionate support,
+          verified professionals, and a safe space to heal and grow.
+        </p>
+
+        <ul class="auth-points">
+          <li><i class="ri-shield-check-line"></i> Private and secure registration</li>
+          <li><i class="ri-heart-pulse-line"></i> Support designed for real healing</li>
+          <li><i class="ri-mental-health-line"></i> Trusted care from experienced psychologists</li>
+        </ul>
+      </div>
+
+      <div class="auth-form-panel">
+        <div class="auth-form-wrap">
+          <h2>Register</h2>
+          <p class="auth-subtitle">Create your account and start your support journey today.</p>
+
+          <form class="auth-form">
+            <div class="input-row">
+              <div class="input-group">
+                <label for="firstName">First Name</label>
+                <input id="firstName" type="text" placeholder="Enter first name" />
+              </div>
+
+              <div class="input-group">
+                <label for="lastName">Last Name</label>
+                <input id="lastName" type="text" placeholder="Enter last name" />
+              </div>
+            </div>
+
+            <div class="input-group">
+              <label for="email">Email Address</label>
+              <input id="email" type="email" placeholder="you@example.com" />
+            </div>
+
+            <div class="input-group">
+              <label for="role">I am a</label>
+              <select id="role">
+                <option value="">Select role</option>
+                <option value="user">User</option>
+                <option value="psychologist">Psychologist</option>
+              </select>
+            </div>
+
+            <div class="input-group">
+              <label for="password">Password</label>
+              <input id="password" type="password" placeholder="Create a password" />
+            </div>
+
+            <div class="input-group">
+              <label for="confirmPassword">Confirm Password</label>
+              <input id="confirmPassword" type="password" placeholder="Confirm password" />
+            </div>
+
+            <button type="submit" class="auth-btn">Create Account</button>
+
+            <p class="switch-text">
+              Already have an account? <a href="login.html">Login</a>
+            </p>
+          </form>
+        </div>
+      </div>
+    </div>
+  </main>
+
+   <footer class="footer">
+
+    <div class="footer__container">
+
+      <div class="footer__about">
+        <img src="/HealLink/assets/image/logowhite.png" alt="CareConnect Logo">
+
+        <p>
+          CareConnect is a secure and anonymous mental health support platform
+          connecting individuals with verified psychologists in a safe,
+          confidential, and supportive environment.
+        </p>
+
+        <div class="footer__socials">
+          <a href="#"><i class="ri-facebook-fill"></i></a>
+          <a href="#"><i class="ri-instagram-line"></i></a>
+          <a href="#"><i class="ri-linkedin-fill"></i></a>
+          <a href="#"><i class="ri-twitter-x-line"></i></a>
+        </div>
+      </div>
+
+      <div class="footer__links">
+        <h4>Quick Links</h4>
+
+        <a href="/HealLink/public/index.html">Home</a>
+        <a href="/HealLink/public/about.html">About</a>
+        <a href="/HealLink/public/features.html">Features</a>
+        <a href="/HealLink/public/works.html">How It Works</a>
+        <a href="/HealLink/public/faq.html">FAQ</a>
+        <a href="/HealLink/public/contact.html">Contact</a>
+      </div>
+
+      <div class="footer__links">
+        <h4>Services</h4>
+
+        <a href="/HealLink/public/anonymous-support.html">Anonymous Support</a>
+        <a href="/HealLink/public/verified-psychologists.html">Verified Psychologists</a>
+        <a href="/HealLink/public/mental-wellness.html">Mental Wellness</a>
+        <a href="/HealLink/public/counseling.html">Counseling</a>
+        <a href="/HealLink/public/resources.html">Resources</a>
+      </div>
+
+      <div class="footer__contact">
+
+        <h4>Contact</h4>
+
+        <p>
+          <i class="ri-map-pin-line"></i>
+          Ghorahi, Dang, Nepal
+        </p>
+
+        <p>
+          <i class="ri-mail-line"></i>
+          support@careconnect.com
+        </p>
+
+        <p>
+          <i class="ri-phone-line"></i>
+          +977-9800000000
+        </p>
+
+      </div>
+
+    </div>
+
+    <div class="footer__bottom">
+
+      <p>© <span id="year"></span> CareConnect. All Rights Reserved.</p>
+
+      <div>
+        <a href="#">Privacy Policy</a>
+        <span>|</span>
+        <a href="#">Terms & Conditions</a>
+      </div>
+
+    </div>
+  </footer>
+  <script src="https://unpkg.com/scrollreveal"></script>
+  <script src="/HealLink/assets/js/main.js"></script>
+</body>
+
+</html>
