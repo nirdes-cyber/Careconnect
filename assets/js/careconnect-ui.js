@@ -112,33 +112,36 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // Modals
-    document.querySelectorAll('[data-modal-open]').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-            var id = btn.getAttribute('data-modal-open');
+    // Modals (event delegation so dynamically synced DOM elements work seamlessly)
+    document.addEventListener('click', function (e) {
+        var openBtn = e.target.closest ? e.target.closest('[data-modal-open]') : null;
+        if (openBtn) {
+            var id = openBtn.getAttribute('data-modal-open');
             var modal = document.getElementById(id);
             if (modal) {
                 modal.classList.add('open');
                 document.body.style.overflow = 'hidden';
             }
-        });
-    });
-    document.querySelectorAll('[data-modal-close]').forEach(function (btn) {
-        btn.addEventListener('click', closeAllModals);
-    });
-    document.querySelectorAll('.cc-modal-backdrop').forEach(function (backdrop) {
-        backdrop.addEventListener('click', function (e) {
-            if (e.target === backdrop) closeAllModals();
-        });
+            return;
+        }
+        var closeBtnEl = e.target.closest ? e.target.closest('[data-modal-close]') : null;
+        if (closeBtnEl) {
+            closeAllModals();
+            return;
+        }
+        if (e.target.classList && e.target.classList.contains('cc-modal-backdrop')) {
+            closeAllModals();
+        }
     });
 
-    // Confirmation forms
-    document.querySelectorAll('form[data-confirm]').forEach(function (form) {
-        form.addEventListener('submit', function (e) {
+    // Confirmation forms (event delegation for live-synced rows)
+    document.addEventListener('submit', function (e) {
+        var form = e.target;
+        if (form && form.getAttribute && form.hasAttribute('data-confirm')) {
             if (!window.confirm(form.getAttribute('data-confirm'))) {
                 e.preventDefault();
             }
-        });
+        }
     });
 
     // Public mobile nav

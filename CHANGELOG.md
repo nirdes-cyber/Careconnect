@@ -4,6 +4,18 @@ All notable changes to **CareConnect: Anonymous Mental Health Support and Counse
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.0.0] — 2026-12-23
+
+### Added
+- **Major UI Overhaul (`v2.0` Calm × Linear × Headspace Design System):**
+  - Completely redesigned `assets/css/careconnect-ui-v2.css` with aurora mesh backgrounds (light & obsidian dark mode), luminous frosted-glass cards with crisp 1px specular borders, dot-grid gradient hero banners with pulsing live eyebrow indicator, elevated gradient KPI cards, floating segmented navbar pill container, sleek floating mobile bottom tab bar, elevated chat bubbles, custom scrollbars, and tactile micro-interactions.
+  - Added `assets/css/careconnect-public-v2.css` upgrading all public & auth pages (`index`, `about`, `features`, `works`, `faq`, `contact`, `login`, `register`, `forgot-password`, `reset-password`) to match the modern `Plus Jakarta Sans` visual language.
+- **Seamless Silent 2-Second Background Live-Sync (`assets/js/careconnect-live.js`):**
+  - Silently fetches & diffs live portal regions (KPIs, badges, notification bells, mobile bottom nav, dashboard queues, posts, appointments, admin tables, analytics stats, pagination) every **2 seconds** with zero flash, zero scroll jump, and zero interruption while typing, selecting text, or viewing open modals/drawers/dropdowns.
+  - Upgraded `careconnect-ui.js` to use **event delegation** for modals and `data-confirm` forms so dynamically synced elements stay 100% interactive.
+  - Accelerated private counseling `session-chat.php` live JSON polling from **4 seconds → 2 seconds**.
+  - Added `?v=2.0` asset cache-busting query strings so updated CSS/JS load immediately without manual hard refresh.
+
 ## [1.7.0] — 2026-12-23
 
 ### Added

@@ -79,7 +79,7 @@ require __DIR__ . '/../../includes/layouts/user_header.php';
                         <span class="cc-badge cc-badge-anon"><i class="bi bi-incognito"></i> Identity Hidden</span>
                     <?php endif; ?>
                     <?php if ($canSend): ?>
-                        <span class="cc-badge cc-badge-verified" title="Auto-syncing every 4 seconds"><i class="bi bi-broadcast"></i> Live</span>
+                        <span class="cc-badge cc-badge-verified" title="Auto-syncing every 2 seconds"><i class="bi bi-broadcast"></i> Live</span>
                     <?php endif; ?>
                     <span class="cc-badge cc-badge-<?= e($appt['status']) ?>"><?= e(ucfirst($appt['status'])) ?></span>
                 </div>
@@ -157,7 +157,7 @@ require __DIR__ . '/../../includes/layouts/user_header.php';
                     })
                     .catch(function () {});
             }
-            setInterval(poll, 4000);
+            setInterval(poll, 2000);
             <?php endif; ?>
         });
         </script>

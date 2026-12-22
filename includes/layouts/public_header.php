@@ -13,6 +13,7 @@ $loggedInUser = current_user();
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link href="https://cdn.jsdelivr.net/npm/remixicon@4.6.0/fonts/remixicon.css" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
   <link rel="stylesheet" href="<?= e(asset('css/style.css')) ?>" />
@@ -20,7 +21,8 @@ $loggedInUser = current_user();
   <?php foreach ($extraCss as $css): ?>
     <link rel="stylesheet" href="<?= e(asset($css)) ?>" />
   <?php endforeach; ?>
-  <link rel="stylesheet" href="<?= e(asset('css/careconnect-app.css')) ?>" />
+  <link rel="stylesheet" href="<?= e(asset('css/careconnect-app.css')) ?>?v=2.0" />
+  <link rel="stylesheet" href="<?= e(asset('css/careconnect-public-v2.css')) ?>?v=2.0" />
   <link rel="icon" href="<?= e(asset('image/logo.png')) ?>" type="image/png" />
   <title><?= e($pageTitle) ?> | CareConnect</title>
 </head>
