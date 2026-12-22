@@ -1,0 +1,146 @@
+<?php
+declare(strict_types=1);
+
+// Prevent double-loading
+if (defined('CARECONNECT_CONFIG_LOADED')) {
+    return;
+}
+define('CARECONNECT_CONFIG_LOADED', true);
+
+define('APP_ROOT', dirname(__DIR__));
+
+/**
+ * Lightweight zero-dependency .env loader.
+ * Real environment variables (e.g., from server/tests) always take precedence.
+ */
+if (!function_exists('cc_load_env')) {
+    function cc_load_env(string $envFile): void
+    {
+        if (!is_file($envFile) || !is_readable($envFile)) {
+            return;
+        }
+        $lines = file($envFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+        if ($lines === false) {
+            return;
+        }
+        foreach ($lines as $line) {
+            $trimmed = trim($line);
+            if ($trimmed === '' || str_starts_with($trimmed, '#')) {
+                continue;
+            }
+            $pos = strpos($trimmed, '=');
+            if ($pos === false) {
+                continue;
+            }
+            $key = trim(substr($trimmed, 0, $pos));
+            $val = trim(substr($trimmed, $pos + 1));
+            if ($key === '' || !preg_match('/^[A-Z0-9_]+$/i', $key)) {
+                continue;
+            }
+            // Strip surrounding matching quotes
+            if (strlen($val) >= 2 && (($val[0] === '"' && $val[-1] === '"') || ($val[0] === "'" && $val[-1] === "'"))) {
+                $val = substr($val, 1, -1);
+            }
+            // Do not overwrite already-set process env vars
+            if (getenv($key) === false && !array_key_exists($key, $_ENV)) {
+                putenv("$key=$val");
+                $_ENV[$key] = $val;
+            }
+        }
+    }
+}
+
+if (!function_exists('cc_env')) {
+    function cc_env(string $key, string $default = ''): string
+    {
+        $val = getenv($key);
+        if ($val !== false) {
+            return $val;
+        }
+        return isset($_ENV[$key]) ? (string)$_ENV[$key] : $default;
+    }
+}
+
+cc_load_env(APP_ROOT . DIRECTORY_SEPARATOR . '.env');
+
+define('APP_NAME', cc_env('APP_NAME', 'CareConnect'));
+define('APP_TAGLINE', 'Anonymous Mental Health Support & Counseling System');
+define('APP_ENV', cc_env('CARECONNECT_APP_ENV', cc_env('APP_ENV', 'production')));
+define('APP_DEBUG', filter_var(cc_env('APP_DEBUG', APP_ENV === 'development' ? 'true' : 'false'), FILTER_VALIDATE_BOOLEAN));
+
+// Auto-detect base URL so app works at BOTH http://localhost/Careconnect/ (XAMPP)
+// and http://127.0.0.1:8080/ (PHP built-in server).
+if (!defined('BASE_URL')) {
+    $envBase = getenv('CARECONNECT_BASE_URL');
+    $appUrl = cc_env('APP_URL', '');
+    if ($envBase !== false) {
+        define('BASE_URL', rtrim($envBase, '/'));
+    } elseif ($appUrl !== '') {
+        $parsedPath = parse_url($appUrl, PHP_URL_PATH) ?: '';
+        define('BASE_URL', rtrim($parsedPath, '/'));
+    } elseif (PHP_SAPI === 'cli') {
+        define('BASE_URL', '');
+    } else {
+        $docRoot = isset($_SERVER['DOCUMENT_ROOT']) ? realpath($_SERVER['DOCUMENT_ROOT']) : false;
+        $appReal = realpath(APP_ROOT);
+        if ($docRoot && $appReal && str_starts_with(strtolower($appReal), strtolower($docRoot))) {
+            $rel = str_replace('\\', '/', substr($appReal, strlen($docRoot)));
+            define('BASE_URL', rtrim($rel, '/'));
+        } else {
+            define('BASE_URL', '');
+        }
+    }
+}
+
+// Database driver: supports CARECONNECT_* test overrides first, then .env DB_*
+define('DB_DRIVER', cc_env('CARECONNECT_DB_DRIVER', cc_env('DB_DRIVER', 'mysql')));
+define('DB_HOST', cc_env('CARECONNECT_DB_HOST', cc_env('DB_HOST', '127.0.0.1')));
+define('DB_PORT', cc_env('CARECONNECT_DB_PORT', cc_env('DB_PORT', '3306')));
+define('DB_NAME', cc_env('CARECONNECT_DB_NAME', cc_env('DB_NAME', 'careconnect')));
+define('DB_USER', cc_env('CARECONNECT_DB_USER', cc_env('DB_USER', 'root')));
+define('DB_PASS', getenv('CARECONNECT_DB_PASS') !== false ? (string)getenv('CARECONNECT_DB_PASS') : cc_env('DB_PASS', ''));
+define('DB_SQLITE_PATH', cc_env('CARECONNECT_SQLITE_PATH', APP_ROOT . DIRECTORY_SEPARATOR . 'database' . DIRECTORY_SEPARATOR . 'careconnect.sqlite'));
+
+// Storage & Upload Paths
+define('STORAGE_DIR', APP_ROOT . DIRECTORY_SEPARATOR . 'storage');
+define('LOG_DIR', STORAGE_DIR . DIRECTORY_SEPARATOR . 'logs');
+define('CACHE_DIR', STORAGE_DIR . DIRECTORY_SEPARATOR . 'cache');
+define('UPLOAD_DIR', APP_ROOT . DIRECTORY_SEPARATOR . 'uploads');
+define('UPLOAD_DOCS_DIR', UPLOAD_DIR . DIRECTORY_SEPARATOR . 'documents');
+define('UPLOAD_AVATARS_DIR', UPLOAD_DIR . DIRECTORY_SEPARATOR . 'avatars');
+define('MAX_UPLOAD_BYTES', max(1, (int)cc_env('MAX_UPLOAD_MB', '5')) * 1024 * 1024);
+
+// Security & Rate Limiting
+define('SESSION_COOKIE_NAME', cc_env('SESSION_NAME', 'careconnect_sess'));
+define('SESSION_SECURE_COOKIE', filter_var(cc_env('SESSION_SECURE', 'false'), FILTER_VALIDATE_BOOLEAN));
+define('LOGIN_MAX_ATTEMPTS', max(3, (int)cc_env('LOGIN_MAX_ATTEMPTS', '5')));
+define('LOGIN_LOCKOUT_SECONDS', max(60, (int)cc_env('LOGIN_LOCKOUT_SECONDS', '900')));
+
+// Timezone (Nepal Standard Time)
+date_default_timezone_set(cc_env('APP_TIMEZONE', 'Asia/Kathmandu'));
+
+// Shared Enums
+define('POST_CATEGORIES', [
+    'Anxiety',
+    'Depression',
+    'Stress',
+    'Sleep Issues',
+    'Relationships',
+    'Academic Pressure',
+    'Other',
+]);
+
+define('SESSION_TYPES', [
+    'Video Consultation',
+    'Audio Consultation',
+    'Chat Counseling',
+    'In-Person',
+]);
+
+define('ID_TYPES', [
+    'Citizenship Card',
+    'National ID',
+    'Student ID',
+    'Passport',
+    'Driving License',
+]);

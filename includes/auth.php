@@ -1,0 +1,326 @@
+<?php
+declare(strict_types=1);
+
+function current_user(): ?array
+{
+    if (empty($_SESSION['user_id'])) {
+        return null;
+    }
+    static $cached = null;
+    static $cachedId = null;
+
+    $uid = (int)$_SESSION['user_id'];
+    if ($cached !== null && $cachedId === $uid) {
+        return $cached;
+    }
+
+    $stmt = db()->prepare('SELECT * FROM users WHERE id = ? LIMIT 1');
+    $stmt->execute([$uid]);
+    $user = $stmt->fetch();
+    if (!$user || $user['status'] === 'suspended' || $user['status'] === 'inactive') {
+        unset($_SESSION['user_id'], $_SESSION['user_role']);
+        $cached = null;
+        $cachedId = null;
+        return null;
+    }
+
+    $cached = $user;
+    $cachedId = $uid;
+    return $user;
+}
+
+function is_logged_in(): bool
+{
+    return current_user() !== null;
+}
+
+function dashboard_path_for_role(string $role): string
+{
+    return match ($role) {
+        'admin'        => 'admin/admin-dashboard.php',
+        'psychologist' => 'psychologist/psychologist-dashboard.php',
+        default        => 'dashboard/userdash/user-dashboard.php',
+    };
+}
+
+function redirect_by_role(array $user): never
+{
+    redirect(dashboard_path_for_role($user['role']));
+}
+
+function require_login(): array
+{
+    $user = current_user();
+    if (!$user) {
+        flash('warning', 'Please log in to continue.');
+        redirect('public/login.php');
+    }
+    return $user;
+}
+
+function require_role(string|array $roles): array
+{
+    $user = require_login();
+    $allowed = is_array($roles) ? $roles : [$roles];
+    if (!in_array($user['role'], $allowed, true)) {
+        flash('error', 'You do not have permission to access that area.');
+        redirect_by_role($user);
+    }
+    return $user;
+}
+
+function login_throttle_file(string $email): string
+{
+    $dir = CACHE_DIR . DIRECTORY_SEPARATOR . 'login_attempts';
+    if (!is_dir($dir)) {
+        @mkdir($dir, 0775, true);
+    }
+    $key = hash('sha256', client_ip() . '|' . strtolower(trim($email)));
+    return $dir . DIRECTORY_SEPARATOR . $key . '.json';
+}
+
+function login_is_locked(string $email): ?int
+{
+    $file = login_throttle_file($email);
+    if (!is_file($file)) {
+        return null;
+    }
+    $data = json_decode((string)@file_get_contents($file), true);
+    if (!is_array($data)) {
+        return null;
+    }
+    $lockedUntil = (int)($data['locked_until'] ?? 0);
+    if ($lockedUntil > time()) {
+        return $lockedUntil - time();
+    }
+    return null;
+}
+
+function login_record_failure(string $email): void
+{
+    $file = login_throttle_file($email);
+    $now = time();
+    $data = is_file($file) ? (json_decode((string)@file_get_contents($file), true) ?: []) : [];
+    $attempts = array_filter((array)($data['attempts'] ?? []), fn($ts) => (int)$ts > ($now - LOGIN_LOCKOUT_SECONDS));
+    $attempts[] = $now;
+    $lockedUntil = count($attempts) >= LOGIN_MAX_ATTEMPTS ? ($now + LOGIN_LOCKOUT_SECONDS) : 0;
+    @file_put_contents($file, json_encode(['attempts' => array_values($attempts), 'locked_until' => $lockedUntil]), LOCK_EX);
+}
+
+function login_clear_failures(string $email): void
+{
+    $file = login_throttle_file($email);
+    if (is_file($file)) {
+        @unlink($file);
+    }
+}
+
+function attempt_login(string $email, string $password): array
+{
+    $email = strtolower(trim($email));
+    if ($email === '' || $password === '') {
+        return ['ok' => false, 'error' => 'Please enter both email and password.'];
+    }
+
+    $waitSeconds = login_is_locked($email);
+    if ($waitSeconds !== null) {
+        $mins = max(1, (int)ceil($waitSeconds / 60));
+        return ['ok' => false, 'error' => "Too many failed login attempts. Please wait {$mins} minute(s) and try again."];
+    }
+
+    $stmt = db()->prepare('SELECT * FROM users WHERE LOWER(email) = ? LIMIT 1');
+    $stmt->execute([$email]);
+    $user = $stmt->fetch();
+
+    if (!$user || !password_verify($password, $user['password_hash'])) {
+        login_record_failure($email);
+        app_log('warning', 'Failed login attempt for email: ' . $email);
+        return ['ok' => false, 'error' => 'Invalid email or password.'];
+    }
+
+    if ($user['status'] === 'suspended') {
+        return ['ok' => false, 'error' => 'Your account has been suspended. Please contact support.'];
+    }
+
+    if ($user['status'] === 'inactive') {
+        return ['ok' => false, 'error' => 'Your account is currently inactive. Please contact support.'];
+    }
+
+    login_clear_failures($email);
+
+    if (session_status() === PHP_SESSION_ACTIVE && PHP_SAPI !== 'cli') {
+        session_regenerate_id(true);
+    }
+
+    $_SESSION['user_id'] = (int)$user['id'];
+    $_SESSION['user_role'] = $user['role'];
+
+    $upd = db()->prepare('UPDATE users SET last_login_at = ? WHERE id = ?');
+    $upd->execute([sql_now(), (int)$user['id']]);
+
+    log_audit((int)$user['id'], 'login', 'user', (int)$user['id'], 'Successful login');
+
+    return ['ok' => true, 'user' => $user];
+}
+
+function register_account(array $data, ?array $docFile = null): array
+{
+    $firstName = trim($data['first_name'] ?? '');
+    $lastName = trim($data['last_name'] ?? '');
+    $email = strtolower(trim($data['email'] ?? ''));
+    $phone = trim($data['phone'] ?? '');
+    $password = $data['password'] ?? '';
+    $confirm = $data['confirm_password'] ?? '';
+    $role = ($data['role'] ?? 'user') === 'psychologist' ? 'psychologist' : 'user';
+
+    $idType = trim($data['id_type'] ?? '');
+    $idNumber = trim($data['id_number'] ?? '');
+    $licenseNumber = trim($data['license_number'] ?? '');
+    $specialization = trim($data['specialization'] ?? '');
+    $qualification = trim($data['qualification'] ?? '');
+
+    // Validate required fields
+    if ($firstName === '' || $lastName === '') {
+        return ['ok' => false, 'error' => 'First name and last name are required.'];
+    }
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        return ['ok' => false, 'error' => 'Please enter a valid email address.'];
+    }
+    if (strlen($password) < 6) {
+        return ['ok' => false, 'error' => 'Password must be at least 6 characters long.'];
+    }
+    if ($password !== $confirm) {
+        return ['ok' => false, 'error' => 'Passwords do not match.'];
+    }
+    if ($phone !== '' && !preg_match('/^[0-9+\-\s()]{7,20}$/', $phone)) {
+        return ['ok' => false, 'error' => 'Please enter a valid phone number.'];
+    }
+    if ($role === 'psychologist' && ($licenseNumber === '' || $specialization === '')) {
+        return ['ok' => false, 'error' => 'License number and specialization are required for psychologist registration.'];
+    }
+
+    // Enforce unique verified identity constraints (Algorithm 1 in proposal)
+    $pdo = db();
+    $chkEmail = $pdo->prepare('SELECT id FROM users WHERE LOWER(email) = ? LIMIT 1');
+    $chkEmail->execute([$email]);
+    if ($chkEmail->fetch()) {
+        return ['ok' => false, 'error' => 'An account with this email already exists.'];
+    }
+
+    if ($phone !== '') {
+        $chkPhone = $pdo->prepare('SELECT id FROM users WHERE phone = ? LIMIT 1');
+        $chkPhone->execute([$phone]);
+        if ($chkPhone->fetch()) {
+            return ['ok' => false, 'error' => 'An account with this phone number already exists (one account per verified identity).'];
+        }
+    }
+
+    if ($idNumber !== '') {
+        $chkId = $pdo->prepare('SELECT id FROM users WHERE id_number = ? LIMIT 1');
+        $chkId->execute([$idNumber]);
+        if ($chkId->fetch()) {
+            return ['ok' => false, 'error' => 'This identity document number is already registered (one account per verified identity).'];
+        }
+    }
+
+    if ($role === 'psychologist' && $licenseNumber !== '') {
+        $chkLic = $pdo->prepare('SELECT id FROM users WHERE license_number = ? LIMIT 1');
+        $chkLic->execute([$licenseNumber]);
+        if ($chkLic->fetch()) {
+            return ['ok' => false, 'error' => 'This license number is already registered.'];
+        }
+    }
+
+    // Optional identity / credential document upload
+    $docPath = null;
+    if ($docFile !== null) {
+        $upload = handle_upload($docFile, 'document');
+        if (!$upload['ok']) {
+            return ['ok' => false, 'error' => $upload['error']];
+        }
+        $docPath = $upload['path'];
+    }
+
+    $username = generate_unique_username($firstName, $lastName);
+    $hash = password_hash($password, PASSWORD_DEFAULT);
+
+    // Determine initial status & verification status
+    $verificationStatus = 'unverified';
+    $status = 'active';
+    if ($role === 'psychologist') {
+        $status = 'pending';
+        $verificationStatus = 'pending';
+    } elseif ($idNumber !== '' || $docPath !== null) {
+        $verificationStatus = 'pending';
+    }
+
+    $stmt = $pdo->prepare(
+        'INSERT INTO users (
+            first_name, last_name, username, email, phone, password_hash, role, status,
+            verification_status, id_type, id_number, id_document_path,
+            license_number, specialization, qualification
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+    );
+    $stmt->execute([
+        $firstName,
+        $lastName,
+        $username,
+        $email,
+        $phone !== '' ? $phone : null,
+        $hash,
+        $role,
+        $status,
+        $verificationStatus,
+        $idType !== '' ? $idType : null,
+        $idNumber !== '' ? $idNumber : null,
+        $docPath,
+        $role === 'psychologist' && $licenseNumber !== '' ? $licenseNumber : null,
+        $role === 'psychologist' && $specialization !== '' ? $specialization : null,
+        $role === 'psychologist' && $qualification !== '' ? $qualification : null,
+    ]);
+
+    $newId = (int)$pdo->lastInsertId();
+
+    create_notification(
+        $newId,
+        'system',
+        'Welcome to CareConnect!',
+        $role === 'psychologist'
+            ? 'Your psychologist application has been received and is pending admin credential verification.'
+            : ($verificationStatus === 'pending'
+                ? 'Your account is created and your identity verification is pending admin review.'
+                : 'Your account is ready. Complete identity verification from your profile to unlock verified member status.'),
+        $role === 'psychologist' ? 'psychologist/psychologist-profile.php' : 'dashboard/userdash/profile.php'
+    );
+
+    if ($verificationStatus === 'pending') {
+        notify_admins(
+            'verification',
+            $role === 'psychologist' ? 'New Psychologist Verification Request' : 'New User Identity Verification',
+            $firstName . ' ' . $lastName . ' (' . $email . ') submitted details for verification.',
+            $role === 'psychologist'
+                ? 'admin/admin-view-psychologist.php?id=' . $newId
+                : 'admin/admin-view-user.php?id=' . $newId
+        );
+    }
+
+    log_audit($newId, 'register', 'user', $newId, 'Registered as ' . $role);
+
+    return ['ok' => true, 'user_id' => $newId, 'role' => $role];
+}
+
+function logout_user(): void
+{
+    $uid = isset($_SESSION['user_id']) ? (int)$_SESSION['user_id'] : null;
+    if ($uid) {
+        log_audit($uid, 'logout', 'user', $uid, 'User logged out');
+    }
+    $_SESSION = [];
+    if (ini_get('session.use_cookies') && PHP_SAPI !== 'cli') {
+        $p = session_get_cookie_params();
+        setcookie(session_name(), '', time() - 42000, $p['path'], $p['domain'], $p['secure'], $p['httponly']);
+    }
+    if (session_status() === PHP_SESSION_ACTIVE) {
+        session_destroy();
+    }
+}

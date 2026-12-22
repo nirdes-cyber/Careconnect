@@ -1,0 +1,72 @@
+<?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/../config/config.php';
+require_once __DIR__ . '/../config/database.php';
+
+// Ensure runtime log directory exists
+if (!is_dir(LOG_DIR)) {
+    @mkdir(LOG_DIR, 0775, true);
+}
+$logFile = LOG_DIR . DIRECTORY_SEPARATOR . 'app.log';
+ini_set('log_errors', '1');
+ini_set('error_log', $logFile);
+
+// Environment-aware error visibility (never expose stack traces in production)
+if (APP_ENV === 'production' && !APP_DEBUG) {
+    error_reporting(E_ALL);
+    ini_set('display_errors', '0');
+    set_exception_handler(function (Throwable $e) use ($logFile): void {
+        $msg = '[' . date('Y-m-d H:i:s') . '] Uncaught ' . get_class($e) . ': ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine() . PHP_EOL;
+        @file_put_contents($logFile, $msg, FILE_APPEND | LOCK_EX);
+        if (PHP_SAPI === 'cli') {
+            fwrite(STDERR, $msg);
+            exit(1);
+        }
+        if (!headers_sent()) {
+            http_response_code(500);
+            header('Content-Type: text/html; charset=UTF-8');
+        }
+        echo '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Something went wrong | CareConnect</title><style>body{font-family:system-ui,sans-serif;background:#f4f6fb;color:#0f172a;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:20px}.box{max-width:460px;background:#fff;padding:34px;border-radius:18px;box-shadow:0 12px 32px rgba(15,23,42,.08);text-align:center}h1{margin:0 0 10px;font-size:1.4rem}p{color:#64748b;line-height:1.6}a{display:inline-block;margin-top:16px;padding:10px 20px;border-radius:10px;background:#4f46e5;color:#fff;text-decoration:none;font-weight:600}</style></head><body><div class="box"><h1>Something went wrong</h1><p>We hit an unexpected issue while processing your request. The error has been logged safely.</p><a href="/">Return Home</a></div></body></html>';
+        exit;
+    });
+} else {
+    error_reporting(E_ALL);
+    ini_set('display_errors', '1');
+}
+
+// Security headers (web requests)
+if (PHP_SAPI !== 'cli' && !headers_sent()) {
+    header('X-Content-Type-Options: nosniff');
+    header('X-Frame-Options: SAMEORIGIN');
+    header('Referrer-Policy: strict-origin-when-cross-origin');
+    header('Permissions-Policy: geolocation=(), microphone=(), camera=()');
+    header_remove('X-Powered-By');
+}
+
+// Start hardened session
+if (session_status() === PHP_SESSION_NONE && PHP_SAPI !== 'cli') {
+    $customSessDir = getenv('CARECONNECT_SESSION_DIR');
+    if ($customSessDir && is_dir($customSessDir) && is_writable($customSessDir)) {
+        session_save_path($customSessDir);
+    } elseif (!session_save_path() || !@is_writable(session_save_path())) {
+        session_save_path(sys_get_temp_dir());
+    }
+    $isHttps = SESSION_SECURE_COOKIE || (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
+    session_set_cookie_params([
+        'lifetime' => 0,
+        'path'     => '/',
+        'httponly' => true,
+        'samesite' => 'Lax',
+        'secure'   => $isHttps,
+    ]);
+    session_name(SESSION_COOKIE_NAME);
+    session_start();
+} elseif (session_status() === PHP_SESSION_NONE && !isset($_SESSION)) {
+    $_SESSION = [];
+}
+
+require_once __DIR__ . '/helpers.php';
+require_once __DIR__ . '/uploads.php';
+require_once __DIR__ . '/notifications.php';
+require_once __DIR__ . '/auth.php';

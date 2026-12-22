@@ -1,0 +1,158 @@
+-- CareConnect SQLite Schema (used for automated local testing)
+PRAGMA foreign_keys = ON;
+
+CREATE TABLE IF NOT EXISTS users (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  first_name TEXT NOT NULL,
+  last_name TEXT NOT NULL,
+  username TEXT NOT NULL UNIQUE,
+  email TEXT NOT NULL UNIQUE,
+  phone TEXT DEFAULT NULL UNIQUE,
+  password_hash TEXT NOT NULL,
+  role TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('user','psychologist','admin')),
+  status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','pending','suspended','inactive')),
+  verification_status TEXT NOT NULL DEFAULT 'unverified' CHECK (verification_status IN ('unverified','pending','verified','rejected')),
+  id_type TEXT DEFAULT NULL,
+  id_number TEXT DEFAULT NULL UNIQUE,
+  id_document_path TEXT DEFAULT NULL,
+  verified_at TEXT DEFAULT NULL,
+  verified_by INTEGER DEFAULT NULL,
+  verification_note TEXT DEFAULT NULL,
+  avatar_path TEXT DEFAULT NULL,
+  bio TEXT DEFAULT NULL,
+  date_of_birth TEXT DEFAULT NULL,
+  gender TEXT DEFAULT NULL,
+  address TEXT DEFAULT NULL,
+  emergency_contact TEXT DEFAULT NULL,
+  wellness_score INTEGER NOT NULL DEFAULT 75,
+  license_number TEXT DEFAULT NULL UNIQUE,
+  specialization TEXT DEFAULT NULL,
+  qualification TEXT DEFAULT NULL,
+  experience_years INTEGER DEFAULT NULL,
+  consultation_fee REAL DEFAULT 0.00,
+  availability TEXT DEFAULT NULL,
+  rating REAL DEFAULT 0.00,
+  notify_replies INTEGER NOT NULL DEFAULT 1,
+  notify_appointments INTEGER NOT NULL DEFAULT 1,
+  notify_system INTEGER NOT NULL DEFAULT 1,
+  default_anonymous INTEGER NOT NULL DEFAULT 1,
+  last_login_at TEXT DEFAULT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+  FOREIGN KEY (verified_by) REFERENCES users(id) ON DELETE SET NULL
+);
+
+CREATE TABLE IF NOT EXISTS posts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  anon_post_code TEXT NOT NULL UNIQUE,
+  user_id INTEGER NOT NULL,
+  title TEXT NOT NULL,
+  category TEXT NOT NULL CHECK (category IN ('Anxiety','Depression','Stress','Sleep Issues','Relationships','Academic Pressure','Other')),
+  content TEXT NOT NULL,
+  is_anonymous INTEGER NOT NULL DEFAULT 1,
+  status TEXT NOT NULL DEFAULT 'new' CHECK (status IN ('new','pending','replied','flagged','hidden')),
+  views_count INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS replies (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  post_id INTEGER NOT NULL,
+  psychologist_id INTEGER NOT NULL,
+  content TEXT NOT NULL,
+  is_helpful INTEGER NOT NULL DEFAULT 0,
+  status TEXT NOT NULL DEFAULT 'published' CHECK (status IN ('published','flagged','hidden')),
+  is_read_by_user INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+  FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE,
+  FOREIGN KEY (psychologist_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS appointments (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  booking_code TEXT NOT NULL UNIQUE,
+  user_id INTEGER NOT NULL,
+  psychologist_id INTEGER NOT NULL,
+  appointment_date TEXT NOT NULL,
+  appointment_time TEXT NOT NULL,
+  session_type TEXT NOT NULL DEFAULT 'Video Consultation' CHECK (session_type IN ('Video Consultation','Audio Consultation','Chat Counseling','In-Person')),
+  duration_minutes INTEGER NOT NULL DEFAULT 45,
+  is_anonymous INTEGER NOT NULL DEFAULT 1,
+  reason TEXT DEFAULT NULL,
+  meeting_link TEXT DEFAULT NULL,
+  psychologist_notes TEXT DEFAULT NULL,
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','confirmed','completed','cancelled','rescheduled')),
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  FOREIGN KEY (psychologist_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS notifications (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL,
+  type TEXT NOT NULL DEFAULT 'system' CHECK (type IN ('reply','appointment','verification','system','report','mood')),
+  title TEXT NOT NULL,
+  message TEXT NOT NULL,
+  link TEXT DEFAULT NULL,
+  is_read INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS reports (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  reporter_id INTEGER NOT NULL,
+  target_type TEXT NOT NULL CHECK (target_type IN ('post','reply','user')),
+  target_id INTEGER NOT NULL,
+  reason TEXT NOT NULL,
+  details TEXT DEFAULT NULL,
+  status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open','reviewed','resolved','dismissed')),
+  admin_note TEXT DEFAULT NULL,
+  resolved_by INTEGER DEFAULT NULL,
+  resolved_at TEXT DEFAULT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  FOREIGN KEY (reporter_id) REFERENCES users(id) ON DELETE CASCADE,
+  FOREIGN KEY (resolved_by) REFERENCES users(id) ON DELETE SET NULL
+);
+
+CREATE TABLE IF NOT EXISTS mood_logs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL,
+  mood TEXT NOT NULL CHECK (mood IN ('Great','Good','Okay','Stressed','Low','Anxious')),
+  score INTEGER NOT NULL,
+  note TEXT DEFAULT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS contact_messages (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  email TEXT NOT NULL,
+  subject TEXT NOT NULL,
+  message TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'unread' CHECK (status IN ('unread','read','replied')),
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS settings (
+  setting_key TEXT PRIMARY KEY,
+  setting_value TEXT DEFAULT NULL,
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS audit_logs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  actor_id INTEGER DEFAULT NULL,
+  action TEXT NOT NULL,
+  entity_type TEXT DEFAULT NULL,
+  entity_id INTEGER DEFAULT NULL,
+  details TEXT DEFAULT NULL,
+  ip_address TEXT DEFAULT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  FOREIGN KEY (actor_id) REFERENCES users(id) ON DELETE SET NULL
+);

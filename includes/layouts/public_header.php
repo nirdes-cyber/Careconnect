@@ -1,0 +1,54 @@
+<?php
+declare(strict_types=1);
+/**
+ * Expected: $pageTitle (string), $activeNav (string), $extraCss (array of asset paths)
+ */
+$pageTitle = $pageTitle ?? 'CareConnect';
+$activeNav = $activeNav ?? 'home';
+$extraCss = $extraCss ?? [];
+$loggedInUser = current_user();
+?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@4.6.0/fonts/remixicon.css" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+  <link rel="stylesheet" href="<?= e(asset('css/style.css')) ?>" />
+  <link rel="stylesheet" href="<?= e(asset('css/responsive.css')) ?>" />
+  <?php foreach ($extraCss as $css): ?>
+    <link rel="stylesheet" href="<?= e(asset($css)) ?>" />
+  <?php endforeach; ?>
+  <link rel="stylesheet" href="<?= e(asset('css/careconnect-app.css')) ?>" />
+  <link rel="icon" href="<?= e(asset('image/logo.png')) ?>" type="image/png" />
+  <title><?= e($pageTitle) ?> | CareConnect</title>
+</head>
+<body>
+  <nav>
+    <div class="nav__header">
+      <div class="nav__logo">
+        <a href="<?= e(url('public/index.php')) ?>">
+          <img src="<?= e(asset('image/logowhite.png')) ?>" alt="CareConnect logo" class="logo-white" />
+          <img src="<?= e(asset('image/logo.png')) ?>" alt="CareConnect logo" class="logo-dark" />
+        </a>
+      </div>
+      <div class="nav__menu__btn" id="menu-btn">
+        <i class="ri-menu-4-line"></i>
+      </div>
+    </div>
+    <ul class="nav__links" id="nav-links">
+      <li><a href="<?= e(url('public/index.php')) ?>" class="<?= $activeNav === 'home' ? 'active' : '' ?>">Home</a></li>
+      <li><a href="<?= e(url('public/about.php')) ?>" class="<?= $activeNav === 'about' ? 'active' : '' ?>">About</a></li>
+      <li><a href="<?= e(url('public/features.php')) ?>" class="<?= $activeNav === 'features' ? 'active' : '' ?>">Features</a></li>
+      <li><a href="<?= e(url('public/works.php')) ?>" class="<?= $activeNav === 'works' ? 'active' : '' ?>">How It Works</a></li>
+      <li><a href="<?= e(url('public/faq.php')) ?>" class="<?= $activeNav === 'faq' ? 'active' : '' ?>">FAQ</a></li>
+      <li><a href="<?= e(url('public/contact.php')) ?>" class="<?= $activeNav === 'contact' ? 'active' : '' ?>">Contact</a></li>
+      <?php if ($loggedInUser): ?>
+        <li><a href="<?= e(url(dashboard_path_for_role($loggedInUser['role']))) ?>" class="register-btn">Dashboard</a></li>
+      <?php else: ?>
+        <li><a href="<?= e(url('public/login.php')) ?>" class="<?= $activeNav === 'login' ? 'active' : '' ?>">Login</a></li>
+        <li><a href="<?= e(url('public/register.php')) ?>" class="register-btn">Register</a></li>
+      <?php endif; ?>
+    </ul>
+  </nav>

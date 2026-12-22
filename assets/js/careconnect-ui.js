@@ -1,0 +1,136 @@
+/* CareConnect shared UI behavior (mobile sidebar, dropdown, dark mode, modals, counters) */
+document.addEventListener('DOMContentLoaded', function () {
+    // Mobile sidebar (dashboards)
+    var menuBtn = document.getElementById('mobileMenuBtn');
+    var closeBtn = document.getElementById('mobileSidebarClose');
+    var sidebar = document.getElementById('mobileSidebar');
+    var overlay = document.getElementById('mobileOverlay');
+
+    function openSidebar() {
+        if (sidebar) sidebar.classList.add('open');
+        if (overlay) overlay.classList.add('active');
+        document.body.style.overflow = 'hidden';
+    }
+    function closeSidebar() {
+        if (sidebar) sidebar.classList.remove('open');
+        if (overlay) overlay.classList.remove('active');
+        document.body.style.overflow = '';
+    }
+    if (menuBtn) menuBtn.addEventListener('click', function (e) { e.preventDefault(); openSidebar(); });
+    if (closeBtn) closeBtn.addEventListener('click', function (e) { e.preventDefault(); closeSidebar(); });
+    if (overlay) overlay.addEventListener('click', closeSidebar);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { closeSidebar(); closeAllModals(); } });
+    window.addEventListener('resize', function () { if (window.innerWidth > 1024) closeSidebar(); });
+
+    // Profile dropdown
+    var profileBtn = document.getElementById('navProfileBtn');
+    var dropdown = document.getElementById('navDropdown');
+    if (profileBtn && dropdown) {
+        profileBtn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            dropdown.classList.toggle('active');
+        });
+        document.addEventListener('click', function () {
+            dropdown.classList.remove('active');
+        });
+    }
+
+    // Theme toggle
+    var themeBtn = document.getElementById('navThemeBtn');
+    var themeKey = 'careconnect-theme';
+    function applyTheme(dark) {
+        document.body.classList.toggle('dark-mode', dark);
+        localStorage.setItem(themeKey, dark ? 'dark' : 'light');
+        if (themeBtn) {
+            var icon = themeBtn.querySelector('i');
+            if (icon) icon.className = dark ? 'bi bi-sun' : 'bi bi-moon';
+        }
+    }
+    applyTheme(localStorage.getItem(themeKey) === 'dark');
+    if (themeBtn) {
+        themeBtn.addEventListener('click', function () {
+            applyTheme(!document.body.classList.contains('dark-mode'));
+        });
+    }
+
+    // Animated counters
+    document.querySelectorAll('.counter[data-target]').forEach(function (el) {
+        var target = parseInt(el.getAttribute('data-target'), 10);
+        if (isNaN(target) || target === 0) {
+            el.textContent = isNaN(target) ? el.textContent : '0';
+            return;
+        }
+        var current = 0;
+        var step = Math.max(1, Math.ceil(target / 30));
+        var timer = setInterval(function () {
+            current += step;
+            if (current >= target) {
+                el.textContent = target;
+                clearInterval(timer);
+            } else {
+                el.textContent = current;
+            }
+        }, 20);
+    });
+
+    // Modals
+    function closeAllModals() {
+        document.querySelectorAll('.cc-modal-backdrop.open').forEach(function (m) {
+            m.classList.remove('open');
+        });
+    }
+    document.querySelectorAll('[data-modal-open]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var id = btn.getAttribute('data-modal-open');
+            var modal = document.getElementById(id);
+            if (modal) modal.classList.add('open');
+        });
+    });
+    document.querySelectorAll('[data-modal-close]').forEach(function (btn) {
+        btn.addEventListener('click', closeAllModals);
+    });
+    document.querySelectorAll('.cc-modal-backdrop').forEach(function (backdrop) {
+        backdrop.addEventListener('click', function (e) {
+            if (e.target === backdrop) backdrop.classList.remove('open');
+        });
+    });
+
+    // Confirmation forms
+    document.querySelectorAll('form[data-confirm]').forEach(function (form) {
+        form.addEventListener('submit', function (e) {
+            if (!window.confirm(form.getAttribute('data-confirm'))) {
+                e.preventDefault();
+            }
+        });
+    });
+
+    // Public mobile nav
+    var pubMenuBtn = document.getElementById('menu-btn');
+    var pubNavLinks = document.getElementById('nav-links');
+    if (pubMenuBtn && pubNavLinks) {
+        var icon = pubMenuBtn.querySelector('i');
+        pubMenuBtn.addEventListener('click', function () {
+            pubNavLinks.classList.toggle('open');
+            if (icon) icon.setAttribute('class', pubNavLinks.classList.contains('open') ? 'ri-close-line' : 'ri-menu-4-line');
+        });
+        pubNavLinks.addEventListener('click', function () {
+            pubNavLinks.classList.remove('open');
+            if (icon) icon.setAttribute('class', 'ri-menu-4-line');
+        });
+    }
+
+    // Footer year
+    var yearEl = document.getElementById('year');
+    if (yearEl) yearEl.textContent = new Date().getFullYear();
+
+    // Character counters on post forms
+    document.querySelectorAll('[data-char-target]').forEach(function (input) {
+        var counter = document.getElementById(input.getAttribute('data-char-target'));
+        var max = input.getAttribute('maxlength') || '';
+        function update() {
+            if (counter) counter.textContent = input.value.length + (max ? '/' + max : '');
+        }
+        input.addEventListener('input', update);
+        update();
+    });
+});

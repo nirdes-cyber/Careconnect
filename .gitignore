@@ -1,0 +1,36 @@
+# Environment & Secrets (NEVER commit real credentials)
+.env
+.env.*
+!.env.example
+
+# Uploaded User/Psychologist Files & Private Documents
+uploads/documents/*
+uploads/avatars/*
+!uploads/documents/.gitkeep
+!uploads/avatars/.gitkeep
+!uploads/.htaccess
+
+# Runtime Logs, Cache & Local Databases
+storage/logs/*
+storage/cache/*
+!storage/logs/.gitkeep
+!storage/cache/.gitkeep
+!storage/.htaccess
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.log
+
+# Dependencies & Build Artifacts
+/vendor/
+/node_modules/
+
+# OS & Editor Files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+*.swo
+*.bak

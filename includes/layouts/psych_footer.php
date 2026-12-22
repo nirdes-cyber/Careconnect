@@ -1,0 +1,40 @@
+        <footer class="main-footer">
+            <div class="footer-content">
+                <div class="footer-brand">
+                    <img src="<?= e(asset('image/logo.png')) ?>" alt="CareConnect">
+                    <span>CareConnect</span>
+                </div>
+                <p>&copy; <?= date('Y') ?> CareConnect. Psychologist Portal.</p>
+                <div class="footer-links">
+                    <a href="<?= e(url('public/privacy.php')) ?>">Privacy</a>
+                    <a href="<?= e(url('public/terms.php')) ?>">Terms</a>
+                    <a href="<?= e(url('public/contact.php')) ?>">Contact</a>
+                </div>
+            </div>
+        </footer>
+    </main>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav class="cc-mobile-bottom-nav" aria-label="Mobile navigation">
+        <a href="<?= e(url('psychologist/psychologist-dashboard.php')) ?>" class="<?= $activeNav === 'dashboard' ? 'active' : '' ?>">
+            <i class="bi bi-grid-1x2-fill"></i><span>Home</span>
+        </a>
+        <a href="<?= e(url('psychologist/psychologist-posts.php')) ?>" class="<?= $activeNav === 'posts' ? 'active' : '' ?>">
+            <i class="bi bi-journal-text"></i><span>Cases</span>
+            <?php if (!empty($newPostsBadge) && $newPostsBadge > 0): ?><span class="cc-nav-dot"><?= (int)$newPostsBadge ?></span><?php endif; ?>
+        </a>
+        <a href="<?= e(url('psychologist/psychologist-replies.php')) ?>" class="<?= $activeNav === 'replies' ? 'active' : '' ?>">
+            <i class="bi bi-chat-left-heart-fill"></i><span>Replies</span>
+        </a>
+        <a href="<?= e(url('psychologist/psychologist-appointments.php')) ?>" class="<?= $activeNav === 'appointments' ? 'active' : '' ?>">
+            <i class="bi bi-calendar2-check-fill"></i><span>Sessions</span>
+            <?php if (!empty($pendingApptBadge) && $pendingApptBadge > 0): ?><span class="cc-nav-dot"><?= (int)$pendingApptBadge ?></span><?php endif; ?>
+        </a>
+        <a href="<?= e(url('psychologist/psychologist-profile.php')) ?>" class="<?= $activeNav === 'profile' ? 'active' : '' ?>">
+            <i class="bi bi-person-circle"></i><span>Profile</span>
+        </a>
+    </nav>
+
+    <script src="<?= e(asset('js/careconnect-ui.js')) ?>"></script>
+</body>
+</html>
