@@ -186,8 +186,8 @@ function register_account(array $data, ?array $docFile = null): array
     if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
         return ['ok' => false, 'error' => 'Please enter a valid email address.'];
     }
-    if (strlen($password) < 6) {
-        return ['ok' => false, 'error' => 'Password must be at least 6 characters long.'];
+    if (($pwErr = validate_strong_password($password)) !== null) {
+        return ['ok' => false, 'error' => $pwErr];
     }
     if ($password !== $confirm) {
         return ['ok' => false, 'error' => 'Passwords do not match.'];

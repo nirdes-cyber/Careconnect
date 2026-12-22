@@ -20,8 +20,33 @@ if (is_post()) {
         flash('error', 'Name, specialization, and license number are required.');
         redirect('psychologist/psychologist-profile.php');
     }
+    if ($exp < 0 || $exp > 60) {
+        flash('error', 'Years of experience must be between 0 and 60.');
+        redirect('psychologist/psychologist-profile.php');
+    }
+    if ($phone !== '' && !preg_match('/^[0-9+\-\s()]{7,20}$/', $phone)) {
+        flash('error', 'Please enter a valid phone number.');
+        redirect('psychologist/psychologist-profile.php');
+    }
+
+    // Uniqueness checks for phone & license number
+    if ($phone !== '') {
+        $chkPhone = $pdo->prepare('SELECT id FROM users WHERE phone = ? AND id != ?');
+        $chkPhone->execute([$phone, $pid]);
+        if ($chkPhone->fetch()) {
+            flash('error', 'This phone number is already used by another account.');
+            redirect('psychologist/psychologist-profile.php');
+        }
+    }
+    $chkLic = $pdo->prepare('SELECT id FROM users WHERE license_number = ? AND id != ?');
+    $chkLic->execute([$license, $pid]);
+    if ($chkLic->fetch()) {
+        flash('error', 'This license number is already registered with another account.');
+        redirect('psychologist/psychologist-profile.php');
+    }
 
     $docPath = $user['id_document_path'];
+    $docChanged = false;
     if (!empty($_FILES['credential_doc']['name'])) {
         $up = handle_upload($_FILES['credential_doc'], 'document');
         if (!$up['ok']) {
@@ -29,6 +54,7 @@ if (is_post()) {
             redirect('psychologist/psychologist-profile.php');
         }
         $docPath = $up['path'];
+        $docChanged = true;
     }
 
     $avatarPath = $user['avatar_path'];
@@ -41,16 +67,36 @@ if (is_post()) {
         $avatarPath = $upAv['path'];
     }
 
-    $pdo->prepare(
-        'UPDATE users SET first_name = ?, last_name = ?, phone = ?, specialization = ?, qualification = ?,
-         experience_years = ?, availability = ?, bio = ?, license_number = ?, id_document_path = ?, avatar_path = ?, updated_at = ?
-         WHERE id = ?'
-    )->execute([
-        $firstName, $lastName, $phone !== '' ? $phone : null, $spec, $qual !== '' ? $qual : null,
-        $exp > 0 ? $exp : null, $avail !== '' ? $avail : null, $bio !== '' ? $bio : null,
-        $license, $docPath, $avatarPath, sql_now(), $pid
-    ]);
-    flash('success', 'Professional profile updated.');
+    // SECURITY: If license number or credential doc changes, require admin re-verification!
+    $licenseChanged = ($license !== (string)($user['license_number'] ?? ''));
+    $needsReverify = ($licenseChanged || $docChanged) && $user['verification_status'] === 'verified';
+
+    if ($needsReverify) {
+        $pdo->prepare(
+            "UPDATE users SET first_name = ?, last_name = ?, phone = ?, specialization = ?, qualification = ?,
+             experience_years = ?, availability = ?, bio = ?, license_number = ?, id_document_path = ?, avatar_path = ?,
+             verification_status = 'pending', verified_at = NULL, verified_by = NULL, updated_at = ?
+             WHERE id = ?"
+        )->execute([
+            $firstName, $lastName, $phone !== '' ? $phone : null, $spec, $qual !== '' ? $qual : null,
+            $exp > 0 ? $exp : null, $avail !== '' ? $avail : null, $bio !== '' ? $bio : null,
+            $license, $docPath, $avatarPath, sql_now(), $pid
+        ]);
+        notify_admins('verification', 'Psychologist Credential Changed', $firstName . ' ' . $lastName . ' updated license/credentials and requires re-verification.', 'admin/admin-view-psychologist.php?id=' . $pid);
+        log_audit($pid, 'credential_change_reverify', 'user', $pid, 'License or document updated; reset to pending');
+        flash('warning', 'Profile saved. Because your license/credential changed, Admin re-verification is required.');
+    } else {
+        $pdo->prepare(
+            'UPDATE users SET first_name = ?, last_name = ?, phone = ?, specialization = ?, qualification = ?,
+             experience_years = ?, availability = ?, bio = ?, license_number = ?, id_document_path = ?, avatar_path = ?, updated_at = ?
+             WHERE id = ?'
+        )->execute([
+            $firstName, $lastName, $phone !== '' ? $phone : null, $spec, $qual !== '' ? $qual : null,
+            $exp > 0 ? $exp : null, $avail !== '' ? $avail : null, $bio !== '' ? $bio : null,
+            $license, $docPath, $avatarPath, sql_now(), $pid
+        ]);
+        flash('success', 'Professional profile updated.');
+    }
     redirect('psychologist/psychologist-profile.php');
 }
 

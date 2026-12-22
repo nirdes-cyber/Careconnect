@@ -33,9 +33,9 @@ $loggedInUser = current_user();
           <img src="<?= e(asset('image/logo.png')) ?>" alt="CareConnect logo" class="logo-dark" />
         </a>
       </div>
-      <div class="nav__menu__btn" id="menu-btn">
+      <button type="button" class="nav__menu__btn" id="menu-btn" aria-label="Toggle navigation menu" aria-expanded="false" style="background:none;border:none;cursor:pointer;">
         <i class="ri-menu-4-line"></i>
-      </div>
+      </button>
     </div>
     <ul class="nav__links" id="nav-links">
       <li><a href="<?= e(url('public/index.php')) ?>" class="<?= $activeNav === 'home' ? 'active' : '' ?>">Home</a></li>

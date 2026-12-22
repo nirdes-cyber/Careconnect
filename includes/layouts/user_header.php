@@ -48,11 +48,14 @@ $avatar = avatar_url($user, 96);
                     <li><a href="<?= e(url('dashboard/userdash/my-posts.php')) ?>" class="<?= $activeNav === 'my-posts' ? 'active' : '' ?>">My Posts</a></li>
                     <li><a href="<?= e(url('dashboard/userdash/replies.php')) ?>" class="<?= $activeNav === 'replies' ? 'active' : '' ?>">Replies</a></li>
                     <li><a href="<?= e(url('dashboard/userdash/appointments.php')) ?>" class="<?= $activeNav === 'appointments' ? 'active' : '' ?>">Appointments</a></li>
-                    <li><a href="<?= e(url('dashboard/userdash/notifications.php')) ?>" class="<?= $activeNav === 'notifications' ? 'active' : '' ?>">Notifications<?php if ($unreadCount > 0): ?> <span class="nav-badge"><?= $unreadCount ?></span><?php endif; ?></a></li>
                     <li><a href="<?= e(url('dashboard/userdash/settings.php')) ?>" class="<?= $activeNav === 'settings' ? 'active' : '' ?>">Settings</a></li>
                 </ul>
             </div>
             <div class="nav-right">
+                <a href="<?= e(url('dashboard/userdash/notifications.php')) ?>" class="nav-theme" title="Notifications" style="position:relative;text-decoration:none;">
+                    <i class="bi bi-bell"></i>
+                    <?php if ($unreadCount > 0): ?><span class="nav-badge" style="position:absolute;top:-5px;right:-6px;margin:0;"><?= $unreadCount ?></span><?php endif; ?>
+                </a>
                 <button class="nav-theme" id="navThemeBtn" title="Toggle theme"><i class="bi bi-moon"></i></button>
                 <div class="nav-profile">
                     <button class="nav-profile-btn" id="navProfileBtn">
@@ -79,7 +82,7 @@ $avatar = avatar_url($user, 96);
                 <img src="<?= e(asset('image/logo.png')) ?>" alt="CareConnect">
                 <span>CareConnect</span>
             </div>
-            <button class="mobile-sidebar-close" id="mobileSidebarClose"><i class="bi bi-x-lg"></i></button>
+            <button class="mobile-sidebar-close" id="mobileSidebarClose" aria-label="Close menu"><i class="bi bi-x-lg"></i></button>
         </div>
         <ul class="mobile-sidebar-links">
             <li><a href="<?= e(url('dashboard/userdash/user-dashboard.php')) ?>" class="<?= $activeNav === 'dashboard' ? 'active' : '' ?>"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a></li>

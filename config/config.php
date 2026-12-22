@@ -16,10 +16,10 @@ define('APP_ROOT', dirname(__DIR__));
 if (!function_exists('cc_load_env')) {
     function cc_load_env(string $envFile): void
     {
-        if (!is_file($envFile) || !is_readable($envFile)) {
+        if (!is_file($envFile)) {
             return;
         }
-        $lines = file($envFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+        $lines = @file($envFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
         if ($lines === false) {
             return;
         }
@@ -135,6 +135,15 @@ define('SESSION_TYPES', [
     'Audio Consultation',
     'Chat Counseling',
     'In-Person',
+]);
+
+define('APPOINTMENT_TIME_SLOTS', [
+    '09:00 AM',
+    '10:30 AM',
+    '12:00 PM',
+    '02:00 PM',
+    '03:30 PM',
+    '05:00 PM',
 ]);
 
 define('ID_TYPES', [

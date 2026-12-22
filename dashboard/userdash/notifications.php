@@ -49,7 +49,7 @@ require __DIR__ . '/../../includes/layouts/user_header.php';
             </div>
         <?php else: ?>
             <?php foreach ($notifications as $n): ?>
-                <div class="cc-card" style="<?= $n['is_read'] ? 'opacity:0.78;' : 'border-left:4px solid #4f46e5;' ?>">
+                <div class="cc-card <?= $n['is_read'] ? 'cc-notif-read' : 'cc-notif-unread' ?>">
                     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;">
                         <div>
                             <div style="display:flex;gap:8px;align-items:center;margin-bottom:4px;">

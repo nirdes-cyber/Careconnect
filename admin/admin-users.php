@@ -31,8 +31,10 @@ if (is_post()) {
         log_audit((int)$admin['id'], 'activate_user', 'user', $targetId, 'Activated ' . $target['email']);
         flash('success', $target['first_name'] . ' has been reactivated.');
     } elseif ($action === 'delete') {
+        safe_unlink_upload($target['avatar_path'] ?? null);
+        safe_unlink_upload($target['id_document_path'] ?? null);
         $pdo->prepare("DELETE FROM users WHERE id = ? AND role = 'user'")->execute([$targetId]);
-        log_audit((int)$admin['id'], 'delete_user', 'user', $targetId, 'Deleted ' . $target['email']);
+        log_audit((int)$admin['id'], 'delete_user', 'user', $targetId, 'Deleted ' . $target['email'] . ' and associated files');
         flash('success', 'User account permanently deleted.');
     }
     redirect('admin/admin-users.php');
@@ -42,23 +44,27 @@ $search = trim($_GET['q'] ?? '');
 $statusFilter = trim($_GET['status'] ?? 'all');
 $verifFilter = trim($_GET['verification'] ?? 'all');
 
-$sql = "SELECT u.*, (SELECT COUNT(*) FROM posts p WHERE p.user_id = u.id) AS post_count
-        FROM users u WHERE u.role = 'user'";
+$whereSql = " WHERE u.role = 'user'";
 $params = [];
 if ($search !== '') {
-    $sql .= ' AND (u.first_name LIKE ? OR u.last_name LIKE ? OR u.email LIKE ? OR u.phone LIKE ?)';
+    $whereSql .= ' AND (u.first_name LIKE ? OR u.last_name LIKE ? OR u.email LIKE ? OR u.phone LIKE ?)';
     $like = '%' . $search . '%';
     array_push($params, $like, $like, $like, $like);
 }
 if (in_array($statusFilter, ['active', 'pending', 'suspended', 'inactive'], true)) {
-    $sql .= ' AND u.status = ?';
+    $whereSql .= ' AND u.status = ?';
     $params[] = $statusFilter;
 }
 if (in_array($verifFilter, ['unverified', 'pending', 'verified', 'rejected'], true)) {
-    $sql .= ' AND u.verification_status = ?';
+    $whereSql .= ' AND u.verification_status = ?';
     $params[] = $verifFilter;
 }
-$sql .= ' ORDER BY u.created_at DESC, u.id DESC';
+$cntStmt = $pdo->prepare("SELECT COUNT(*) FROM users u" . $whereSql);
+$cntStmt->execute($params);
+$pgMeta = paginate_meta((int)$cntStmt->fetchColumn(), 10);
+
+$sql = "SELECT u.*, (SELECT COUNT(*) FROM posts p WHERE p.user_id = u.id) AS post_count
+        FROM users u" . $whereSql . ' ORDER BY u.created_at DESC, u.id DESC LIMIT ' . (int)$pgMeta['per_page'] . ' OFFSET ' . (int)$pgMeta['offset'];
 $stmt = $pdo->prepare($sql);
 $stmt->execute($params);
 $users = $stmt->fetchAll();
@@ -145,10 +151,10 @@ require __DIR__ . '/../includes/layouts/admin_header.php';
                                                 <?= csrf_field() ?>
                                                 <input type="hidden" name="action" value="verify">
                                                 <input type="hidden" name="user_id" value="<?= (int)$u['id'] ?>">
-                                                <button type="submit" class="action-btn" title="Verify ID" style="color:#166534;"><i class="bi bi-patch-check"></i></button>
+                                                <button type="submit" class="action-btn verify-ok" title="Verify ID"><i class="bi bi-patch-check"></i></button>
                                             </form>
                                         <?php endif; ?>
-                                        <form method="POST" class="cc-inline-form">
+                                        <form method="POST" class="cc-inline-form" data-confirm="<?= $u['status'] === 'suspended' ? 'Reactivate this user?' : 'Suspend this user?' ?>">
                                             <?= csrf_field() ?>
                                             <input type="hidden" name="action" value="<?= $u['status'] === 'suspended' ? 'activate' : 'suspend' ?>">
                                             <input type="hidden" name="user_id" value="<?= (int)$u['id'] ?>">
@@ -170,4 +176,5 @@ require __DIR__ . '/../includes/layouts/admin_header.php';
                 </table>
             </div>
         </div>
+        <?= render_pagination($pgMeta, 'admin/admin-users.php') ?>
 <?php require __DIR__ . '/../includes/layouts/admin_footer.php'; ?>

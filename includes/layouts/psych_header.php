@@ -6,6 +6,7 @@ $activeNav = $activeNav ?? 'dashboard';
 $extraCss = $extraCss ?? [];
 $avatar = avatar_url($user, 96);
 $newPostsBadge = (int)db()->query("SELECT COUNT(*) FROM posts WHERE status = 'new'")->fetchColumn();
+$unreadCount = unread_notification_count((int)$user['id']);
 $pendingApptBadge = 0;
 $stmtPa = db()->prepare("SELECT COUNT(*) FROM appointments WHERE psychologist_id = ? AND status = 'pending'");
 $stmtPa->execute([(int)$user['id']]);
@@ -51,6 +52,10 @@ $pendingApptBadge = (int)$stmtPa->fetchColumn();
                 </ul>
             </div>
             <div class="nav-right">
+                <a href="<?= e(url('psychologist/psychologist-notifications.php')) ?>" class="nav-theme" title="Notifications" style="position:relative;text-decoration:none;">
+                    <i class="bi bi-bell"></i>
+                    <?php if ($unreadCount > 0): ?><span class="nav-badge" style="position:absolute;top:-5px;right:-6px;margin:0;"><?= $unreadCount ?></span><?php endif; ?>
+                </a>
                 <button class="nav-theme" id="navThemeBtn" title="Toggle theme"><i class="bi bi-moon"></i></button>
                 <div class="nav-profile">
                     <button class="nav-profile-btn" id="navProfileBtn">
@@ -65,7 +70,7 @@ $pendingApptBadge = (int)$stmtPa->fetchColumn();
                     </div>
                 </div>
             </div>
-            <button class="mobile-menu-btn" id="mobileMenuBtn"><i class="bi bi-list"></i></button>
+            <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Open menu"><i class="bi bi-list"></i></button>
         </div>
     </nav>
 
@@ -75,14 +80,15 @@ $pendingApptBadge = (int)$stmtPa->fetchColumn();
                 <img src="<?= e(asset('image/logo.png')) ?>" alt="CareConnect">
                 <span>CareConnect</span>
             </div>
-            <button class="mobile-sidebar-close" id="mobileSidebarClose"><i class="bi bi-x-lg"></i></button>
+            <button class="mobile-sidebar-close" id="mobileSidebarClose" aria-label="Close menu"><i class="bi bi-x-lg"></i></button>
         </div>
         <ul class="mobile-sidebar-links">
             <li><a href="<?= e(url('psychologist/psychologist-dashboard.php')) ?>" class="<?= $activeNav === 'dashboard' ? 'active' : '' ?>"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a></li>
             <li><a href="<?= e(url('psychologist/psychologist-profile.php')) ?>" class="<?= $activeNav === 'profile' ? 'active' : '' ?>"><i class="bi bi-person-circle"></i> Profile</a></li>
             <li><a href="<?= e(url('psychologist/psychologist-posts.php')) ?>" class="<?= $activeNav === 'posts' ? 'active' : '' ?>"><i class="bi bi-journal-text"></i> Posts<?php if ($newPostsBadge > 0): ?> <span class="badge"><?= $newPostsBadge ?></span><?php endif; ?></a></li>
             <li><a href="<?= e(url('psychologist/psychologist-replies.php')) ?>" class="<?= $activeNav === 'replies' ? 'active' : '' ?>"><i class="bi bi-chat-left-heart"></i> My Replies</a></li>
-            <li><a href="<?= e(url('psychologist/psychologist-appointments.php')) ?>" class="<?= $activeNav === 'appointments' ? 'active' : '' ?>"><i class="bi bi-calendar2-check"></i> Appointments</a></li>
+            <li><a href="<?= e(url('psychologist/psychologist-appointments.php')) ?>" class="<?= $activeNav === 'appointments' ? 'active' : '' ?>"><i class="bi bi-calendar2-check"></i> Appointments<?php if ($pendingApptBadge > 0): ?> <span class="badge"><?= $pendingApptBadge ?></span><?php endif; ?></a></li>
+            <li><a href="<?= e(url('psychologist/psychologist-notifications.php')) ?>" class="<?= $activeNav === 'notifications' ? 'active' : '' ?>"><i class="bi bi-bell"></i> Notifications<?php if ($unreadCount > 0): ?> <span class="badge"><?= $unreadCount ?></span><?php endif; ?></a></li>
             <li><a href="<?= e(url('psychologist/psychologist-settings.php')) ?>" class="<?= $activeNav === 'settings' ? 'active' : '' ?>"><i class="bi bi-gear"></i> Settings</a></li>
             <li><a href="<?= e(url('public/logout.php')) ?>" class="logout-item"><i class="bi bi-box-arrow-right"></i> Logout</a></li>
         </ul>

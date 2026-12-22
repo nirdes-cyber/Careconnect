@@ -27,7 +27,8 @@ if (APP_ENV === 'production' && !APP_DEBUG) {
             http_response_code(500);
             header('Content-Type: text/html; charset=UTF-8');
         }
-        echo '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Something went wrong | CareConnect</title><style>body{font-family:system-ui,sans-serif;background:#f4f6fb;color:#0f172a;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:20px}.box{max-width:460px;background:#fff;padding:34px;border-radius:18px;box-shadow:0 12px 32px rgba(15,23,42,.08);text-align:center}h1{margin:0 0 10px;font-size:1.4rem}p{color:#64748b;line-height:1.6}a{display:inline-block;margin-top:16px;padding:10px 20px;border-radius:10px;background:#4f46e5;color:#fff;text-decoration:none;font-weight:600}</style></head><body><div class="box"><h1>Something went wrong</h1><p>We hit an unexpected issue while processing your request. The error has been logged safely.</p><a href="/">Return Home</a></div></body></html>';
+        $homeHref = (BASE_URL === '' ? '/' : BASE_URL . '/');
+        echo '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Something went wrong | CareConnect</title><style>body{font-family:system-ui,sans-serif;background:#f4f6fb;color:#0f172a;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:20px}.box{max-width:460px;background:#fff;padding:34px;border-radius:18px;box-shadow:0 12px 32px rgba(15,23,42,.08);text-align:center}h1{margin:0 0 10px;font-size:1.4rem}p{color:#64748b;line-height:1.6}a{display:inline-block;margin-top:16px;padding:10px 20px;border-radius:10px;background:#4f46e5;color:#fff;text-decoration:none;font-weight:600}</style></head><body><div class="box"><h1>Something went wrong</h1><p>We hit an unexpected issue while processing your request. The error has been logged safely.</p><a href="' . htmlspecialchars($homeHref, ENT_QUOTES, 'UTF-8') . '">Return Home</a></div></body></html>';
         exit;
     });
 } else {
@@ -52,6 +53,8 @@ if (session_status() === PHP_SESSION_NONE && PHP_SAPI !== 'cli') {
     } elseif (!session_save_path() || !@is_writable(session_save_path())) {
         session_save_path(sys_get_temp_dir());
     }
+    ini_set('session.use_strict_mode', '1');
+    ini_set('session.use_only_cookies', '1');
     $isHttps = SESSION_SECURE_COOKIE || (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
     session_set_cookie_params([
         'lifetime' => 0,
@@ -62,11 +65,18 @@ if (session_status() === PHP_SESSION_NONE && PHP_SAPI !== 'cli') {
     ]);
     session_name(SESSION_COOKIE_NAME);
     session_start();
+    // 60-minute server-side idle session timeout
+    if (!empty($_SESSION['_last_activity']) && (time() - (int)$_SESSION['_last_activity']) > 3600) {
+        $_SESSION = [];
+        session_regenerate_id(true);
+    }
+    $_SESSION['_last_activity'] = time();
 } elseif (session_status() === PHP_SESSION_NONE && !isset($_SESSION)) {
     $_SESSION = [];
 }
 
 require_once __DIR__ . '/helpers.php';
+require_once __DIR__ . '/mailer.php';
 require_once __DIR__ . '/uploads.php';
 require_once __DIR__ . '/notifications.php';
 require_once __DIR__ . '/auth.php';

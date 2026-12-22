@@ -7,6 +7,23 @@ function create_notification(int $userId, string $type, string $title, string $m
     if (!in_array($type, $validTypes, true)) {
         $type = 'system';
     }
+
+    // Respect user notification preferences (verification & report alerts are always delivered)
+    $prefCol = match ($type) {
+        'reply'       => 'notify_replies',
+        'appointment' => 'notify_appointments',
+        'system'      => 'notify_system',
+        default       => null,
+    };
+    if ($prefCol !== null) {
+        $pStmt = db()->prepare("SELECT {$prefCol} FROM users WHERE id = ? LIMIT 1");
+        $pStmt->execute([$userId]);
+        $pref = $pStmt->fetchColumn();
+        if ($pref !== false && (int)$pref === 0) {
+            return;
+        }
+    }
+
     $stmt = db()->prepare(
         'INSERT INTO notifications (user_id, type, title, message, link) VALUES (?, ?, ?, ?, ?)'
     );

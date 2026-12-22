@@ -28,10 +28,13 @@ if (is_post()) {
         flash('warning', 'Psychologist suspended.');
     } elseif ($action === 'activate') {
         $pdo->prepare("UPDATE users SET status = 'active', updated_at = ? WHERE id = ?")->execute([sql_now(), $pid]);
+        log_audit((int)$admin['id'], 'activate_psychologist', 'user', $pid, $psych['email']);
         flash('success', 'Psychologist reactivated.');
     } elseif ($action === 'delete') {
+        safe_unlink_upload($psych['avatar_path'] ?? null);
+        safe_unlink_upload($psych['id_document_path'] ?? null);
         $pdo->prepare("DELETE FROM users WHERE id = ? AND role = 'psychologist'")->execute([$pid]);
-        log_audit((int)$admin['id'], 'delete_psychologist', 'user', $pid, $psych['email']);
+        log_audit((int)$admin['id'], 'delete_psychologist', 'user', $pid, $psych['email'] . ' and associated files');
         flash('success', 'Psychologist removed.');
     }
     redirect('admin/admin-psychologists.php');
@@ -41,23 +44,27 @@ $search = trim($_GET['q'] ?? '');
 $statusFilter = trim($_GET['status'] ?? 'all');
 $verifFilter = trim($_GET['verification'] ?? 'all');
 
-$sql = "SELECT u.*, (SELECT COUNT(*) FROM replies r WHERE r.psychologist_id = u.id) AS reply_count
-        FROM users u WHERE u.role = 'psychologist'";
+$whereSql = " WHERE u.role = 'psychologist'";
 $params = [];
 if ($search !== '') {
-    $sql .= ' AND (u.first_name LIKE ? OR u.last_name LIKE ? OR u.email LIKE ? OR u.specialization LIKE ? OR u.license_number LIKE ?)';
+    $whereSql .= ' AND (u.first_name LIKE ? OR u.last_name LIKE ? OR u.email LIKE ? OR u.specialization LIKE ? OR u.license_number LIKE ?)';
     $like = '%' . $search . '%';
     array_push($params, $like, $like, $like, $like, $like);
 }
 if (in_array($statusFilter, ['active', 'pending', 'suspended', 'inactive'], true)) {
-    $sql .= ' AND u.status = ?';
+    $whereSql .= ' AND u.status = ?';
     $params[] = $statusFilter;
 }
 if (in_array($verifFilter, ['verified', 'pending', 'unverified', 'rejected'], true)) {
-    $sql .= ' AND u.verification_status = ?';
+    $whereSql .= ' AND u.verification_status = ?';
     $params[] = $verifFilter;
 }
-$sql .= ' ORDER BY CASE u.verification_status WHEN \'pending\' THEN 0 ELSE 1 END, u.created_at DESC';
+$cntStmt = $pdo->prepare("SELECT COUNT(*) FROM users u" . $whereSql);
+$cntStmt->execute($params);
+$pgMeta = paginate_meta((int)$cntStmt->fetchColumn(), 10);
+
+$sql = "SELECT u.*, (SELECT COUNT(*) FROM replies r WHERE r.psychologist_id = u.id) AS reply_count
+        FROM users u" . $whereSql . " ORDER BY CASE u.verification_status WHEN 'pending' THEN 0 ELSE 1 END, u.created_at DESC LIMIT " . (int)$pgMeta['per_page'] . ' OFFSET ' . (int)$pgMeta['offset'];
 $stmt = $pdo->prepare($sql);
 $stmt->execute($params);
 $psychologists = $stmt->fetchAll();
@@ -144,10 +151,10 @@ require __DIR__ . '/../includes/layouts/admin_header.php';
                                                 <?= csrf_field() ?>
                                                 <input type="hidden" name="action" value="verify">
                                                 <input type="hidden" name="psych_id" value="<?= (int)$ps['id'] ?>">
-                                                <button type="submit" class="action-btn" title="Approve & Verify" style="color:#166534;"><i class="bi bi-patch-check-fill"></i></button>
+                                                <button type="submit" class="action-btn verify-ok" title="Approve & Verify"><i class="bi bi-patch-check-fill"></i></button>
                                             </form>
                                         <?php endif; ?>
-                                        <form method="POST" class="cc-inline-form">
+                                        <form method="POST" class="cc-inline-form" data-confirm="<?= $ps['status'] === 'suspended' ? 'Reactivate this psychologist?' : 'Suspend this psychologist?' ?>">
                                             <?= csrf_field() ?>
                                             <input type="hidden" name="action" value="<?= $ps['status'] === 'suspended' ? 'activate' : 'suspend' ?>">
                                             <input type="hidden" name="psych_id" value="<?= (int)$ps['id'] ?>">
@@ -167,4 +174,5 @@ require __DIR__ . '/../includes/layouts/admin_header.php';
                 </table>
             </div>
         </div>
+        <?= render_pagination($pgMeta, 'admin/admin-psychologists.php') ?>
 <?php require __DIR__ . '/../includes/layouts/admin_footer.php'; ?>

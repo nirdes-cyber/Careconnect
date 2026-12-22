@@ -47,10 +47,20 @@ if (is_post()) {
     }
 
     if ($action === 'report') {
+        if ($user['verification_status'] !== 'verified') {
+            flash('error', 'Only admin-verified psychologists can flag posts for moderation.');
+            redirect('psychologist/psychologist-posts.php');
+        }
+        $chkP = $pdo->prepare("SELECT id FROM posts WHERE id = ? AND status != 'hidden'");
+        $chkP->execute([$postId]);
+        if (!$chkP->fetch()) {
+            flash('error', 'Post not found.');
+            redirect('psychologist/psychologist-posts.php');
+        }
         $reason = trim($_POST['reason'] ?? 'Safety concern');
         $details = trim($_POST['details'] ?? '');
         $pdo->prepare("INSERT INTO reports (reporter_id, target_type, target_id, reason, details) VALUES (?, 'post', ?, ?, ?)")
-            ->execute([$pid, $postId, mb_substr($reason, 0, 120), $details]);
+            ->execute([$pid, $postId, mb_substr($reason, 0, 120), mb_substr($details, 0, 1000)]);
         $pdo->prepare("UPDATE posts SET status = 'flagged', updated_at = ? WHERE id = ?")
             ->execute([sql_now(), $postId]);
         notify_admins('report', 'Post Flagged by Psychologist', 'A post was flagged for: ' . $reason, 'admin/admin-posts.php');
@@ -63,27 +73,37 @@ if (is_post()) {
 $filterStatus = trim($_GET['status'] ?? 'all');
 $filterCat = trim($_GET['category'] ?? 'all');
 
-// STRICT ANONYMITY PROJECTION:
-// When is_anonymous = 1, we DO NOT join or select ANY user identity columns (no user_id, no name, no email, no phone).
-$sql = "SELECT p.id, p.anon_post_code, p.title, p.category, p.content, p.is_anonymous, p.status, p.created_at,
-               CASE WHEN p.is_anonymous = 1 THEN NULL ELSE u.first_name END AS public_author,
-               (SELECT COUNT(*) FROM replies r WHERE r.post_id = p.id AND r.status = 'published') AS reply_count
-        FROM posts p
-        LEFT JOIN users u ON u.id = p.user_id AND p.is_anonymous = 0
-        WHERE p.status != 'hidden'";
-$params = [];
-if (in_array($filterStatus, ['new', 'pending', 'replied', 'flagged'], true)) {
-    $sql .= ' AND p.status = ?';
-    $params[] = $filterStatus;
+// STRICT VERIFICATION & ANONYMITY PROJECTION:
+// Unverified psychologists cannot browse sensitive user posts.
+// When is_anonymous = 1, we DO NOT join or select ANY user identity columns.
+$isVerifiedPsych = ($user['verification_status'] === 'verified');
+$posts = [];
+$pgMeta = ['total' => 0, 'per_page' => 10, 'page' => 1, 'total_pages' => 1, 'offset' => 0];
+if ($isVerifiedPsych) {
+    $whereSql = " WHERE p.status != 'hidden'";
+    $params = [];
+    if (in_array($filterStatus, ['new', 'pending', 'replied', 'flagged'], true)) {
+        $whereSql .= ' AND p.status = ?';
+        $params[] = $filterStatus;
+    }
+    if ($filterCat !== 'all' && in_array($filterCat, POST_CATEGORIES, true)) {
+        $whereSql .= ' AND p.category = ?';
+        $params[] = $filterCat;
+    }
+    $cntStmt = $pdo->prepare('SELECT COUNT(*) FROM posts p' . $whereSql);
+    $cntStmt->execute($params);
+    $pgMeta = paginate_meta((int)$cntStmt->fetchColumn(), 10);
+
+    $sql = "SELECT p.id, p.anon_post_code, p.title, p.category, p.content, p.is_anonymous, p.status, p.created_at,
+                   CASE WHEN p.is_anonymous = 1 THEN NULL ELSE u.first_name END AS public_author,
+                   (SELECT COUNT(*) FROM replies r WHERE r.post_id = p.id AND r.status = 'published') AS reply_count
+            FROM posts p
+            LEFT JOIN users u ON u.id = p.user_id AND p.is_anonymous = 0"
+         . $whereSql . " ORDER BY CASE p.status WHEN 'new' THEN 0 WHEN 'pending' THEN 1 ELSE 2 END, p.created_at DESC LIMIT " . (int)$pgMeta['per_page'] . ' OFFSET ' . (int)$pgMeta['offset'];
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute($params);
+    $posts = $stmt->fetchAll();
 }
-if ($filterCat !== 'all' && in_array($filterCat, POST_CATEGORIES, true)) {
-    $sql .= ' AND p.category = ?';
-    $params[] = $filterCat;
-}
-$sql .= ' ORDER BY CASE p.status WHEN \'new\' THEN 0 WHEN \'pending\' THEN 1 ELSE 2 END, p.created_at DESC';
-$stmt = $pdo->prepare($sql);
-$stmt->execute($params);
-$posts = $stmt->fetchAll();
 
 // Preload published replies by post (only psychologist info, never user info)
 $repliesByPost = [];
@@ -249,4 +269,5 @@ require __DIR__ . '/../includes/layouts/psych_header.php';
                 </div>
             <?php endforeach; endif; ?>
         </div>
+        <?= render_pagination($pgMeta, 'psychologist/psychologist-posts.php') ?>
 <?php require __DIR__ . '/../includes/layouts/psych_footer.php'; ?>

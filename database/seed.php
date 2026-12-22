@@ -8,7 +8,18 @@ declare(strict_types=1);
  *   SQLite (test): CARECONNECT_DB_DRIVER=sqlite php database/seed.php
  */
 
+if (PHP_SAPI !== 'cli') {
+    http_response_code(403);
+    exit('CLI access only.');
+}
+
 require_once __DIR__ . '/../includes/bootstrap.php';
+
+if (APP_ENV === 'production' && !in_array('--force-prod', $argv ?? [], true)) {
+    fwrite(STDERR, "[ABORT] Refusing to seed demo accounts with default passwords in APP_ENV=production.\n");
+    fwrite(STDERR, "Pass --force-prod only if you explicitly understand the risk.\n");
+    exit(1);
+}
 
 // 1. Apply schema if needed
 if (DB_DRIVER === 'sqlite') {

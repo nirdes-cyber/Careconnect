@@ -13,11 +13,17 @@ if (is_post()) {
         $confirm = $_POST['confirm_password'] ?? '';
         if (!password_verify($current, $user['password_hash'])) {
             flash('error', 'Current password is incorrect.');
-        } elseif (strlen($new) < 6 || $new !== $confirm) {
-            flash('error', 'New password must be at least 6 characters and match confirmation.');
+        } elseif (($pwErr = validate_strong_password($new)) !== null) {
+            flash('error', $pwErr);
+        } elseif ($new !== $confirm) {
+            flash('error', 'New passwords do not match.');
         } else {
             $pdo->prepare('UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?')
                 ->execute([password_hash($new, PASSWORD_DEFAULT), sql_now(), $pid]);
+            if (PHP_SAPI !== 'cli' && session_status() === PHP_SESSION_ACTIVE) {
+                session_regenerate_id(true);
+            }
+            log_audit($pid, 'change_password', 'user', $pid, 'Psychologist changed password');
             flash('success', 'Password updated.');
         }
     } elseif ($action === 'preferences') {

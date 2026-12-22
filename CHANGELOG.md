@@ -4,6 +4,64 @@ All notable changes to **CareConnect: Anonymous Mental Health Support and Counse
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.7.0] — 2026-12-23
+
+### Added
+- **Live Auto-Sync Session Chat Polling:** Added `dashboard/userdash/session-chat-poll.php` and `psychologist/session-chat-poll.php` (read-only, IDOR-proof, strictly anonymous JSON endpoints) with 4-second visibility-aware polling using safe `textContent` rendering and a **Live** status pill in active chat headers.
+- **View Transcript Button:** Added `View Transcript` button on `completed` appointment cards in both User and Psychologist portals so past counseling chat transcripts remain accessible read-only.
+
+### Fixed
+- **User Top Navbar Overlap (`1280x800`):** Moved User portal `Notifications` link to the compact bell icon button with unread red counter badge (matching Doctor & Admin portals), eliminating overlap between the active `Settings` pill and the dark-mode toggle button.
+
+## [1.6.0] — 2026-12-23
+
+### Added
+- **In-App Private Anonymous Session Chat:** Added `session_messages` table (MySQL & SQLite), `dashboard/userdash/session-chat.php`, and `psychologist/session-chat.php` so confirmed counseling sessions happen confidentially inside CareConnect without exposing external Google/Zoom identities.
+  - Strict IDOR ownership protection (only exact `user_id` or `psychologist_id` of that appointment can access).
+  - Strict anonymity on psychologist view (displays `Anonymous Client` when `is_anonymous = 1`; never queries or prints real name, email, phone, or `sender_id`).
+  - Read receipts, notification alerts, XSS escaping, CSRF protection, and read-only transcript after session completion.
+  - Added **Private Chat** button directly on confirmed appointment cards in both User and Psychologist portals.
+- **Documentation & Production Deployment Guide:** Synced `README.md` with all `v1.0.0–v1.6.0` features, `.env` configuration, security hardening, and step-by-step Production Deployment Checklist.
+
+## [1.5.0] — 2026-12-23
+
+### Added
+- **Pagination System:** Added `paginate_meta()` and `render_pagination()` helpers in `includes/helpers.php` (preserving active search/status/category filters) and styled `.cc-pagination` in `assets/css/careconnect-ui-v2.css`. Enabled across `admin-users.php`, `admin-psychologists.php`, `admin-posts.php`, `psychologist-posts.php`, and `my-posts.php` (10 items/page).
+- **GDPR Personal Data Export & Self-Service Account Deletion:** Added JSON personal data export (`dashboard/userdash/settings.php?export=json`, excluding `password_hash`, `id_document_path`, `avatar_path`) and password-confirmed self-service permanent account deletion.
+- **Orphaned Upload Cleanup:** Added `safe_unlink_upload()` in `includes/helpers.php` and invoked it on both self-service deletion and Admin user/psychologist deletions (`admin-users.php`, `admin-psychologists.php`, `admin-view-user.php`, `admin-view-psychologist.php`).
+- **Lightweight Mailer (`includes/mailer.php`):** Zero-dependency `send_app_email()` supporting PHP `mail()` when `MAIL_ENABLED=true` in `.env`, and safely logging outgoing messages to `storage/logs/mail.log` in dev mode. Integrated with `public/forgot-password.php`.
+
+### Fixed
+- **Audit Logging:** Added missing `log_audit()` call on `activate_psychologist` in `admin/admin-psychologists.php`.
+
+## [1.4.0] — 2026-12-23
+
+### Added
+- **Forgot / Reset Password Flow:** Added `password_resets` table (MySQL & SQLite) storing SHA-256 hashed single-use tokens with 30-minute expiration, `public/forgot-password.php`, `public/reset-password.php`, and *"Forgot password?"* link on `public/login.php`. Anti-enumeration neutral response, invalidates previous unused tokens, clears brute-force lockouts on reset, and shows a clear dev-only preview link when `APP_ENV=development`.
+- **Stronger Password Policy:** Added `validate_strong_password()` (min 8 chars with letter + number) enforced across registration, password reset, and all 3 settings pages, plus `session_regenerate_id(true)` and `log_audit()` on password changes.
+- **Psychologist & Admin Notification Inboxes:** Added `psychologist/psychologist-notifications.php` and `admin/admin-notifications.php` with bell icon unread badges in top nav and mobile drawer, and wired `notify_replies`, `notify_appointments`, and `notify_system` preference checks inside `create_notification()`.
+- **Appointment Double-Booking Prevention:** Added conflict checks on both booking and rescheduling (blocks same psychologist/date/time for active bookings), shared `APPOINTMENT_TIME_SLOTS` allowlist, strict `YYYY-MM-DD` validation and `meeting_link` clearing on reschedule, and an anonymity privacy tip on external session links.
+- **Enhanced Moderation Workflow:** Added actual post/reply content preview, one-click Hide Post / Hide Reply actions, reporter notifications, and automatic target status restore on dismissal in `admin/admin-posts.php`, plus duplicate open-report guard in `dashboard/userdash/replies.php`.
+
+## [1.3.0] — 2026-12-22
+
+### Fixed (Mobile, QA & Multi-Agent Audit)
+- **Mobile Hamburger Menu Click Blocker:** Fixed `.mobile-sidebar` and `.mobile-overlay` both sharing `z-index: 999` (backdrop was intercepting clicks over every drawer link). Set `.mobile-overlay` to `z-index: 1090` (`pointer-events: none` when inactive) and `.mobile-sidebar` to `z-index: 1100` (`height: 100dvh`, `bottom: 0`), and aligned resize threshold in `assets/js/careconnect-ui.js` to `1120px`. Verified live in mobile `390x844` browser testing (all 7 drawer links + 5 bottom nav links working).
+- **Mobile Layout & Stacking:** Prevented horizontal overflow (`overflow-x: clip`), raised `.top-nav` (`z-index: 400`) above `.cc-mobile-bottom-nav` (`z-index: 300`), kept `.portal-pill` visible on mobile, collapsed nested `.cc-form-row` cleanly at `<= 820px`, added `max-height: calc(100dvh - 70px); overflow-y: auto` on public mobile `.nav__links.open`, and made `#menu-btn`, `#mobileMenuBtn`, `#mobileSidebarClose` keyboard-accessible with `aria-label`.
+- **Login/Register Icon & Autocomplete:** Replaced missing RemixIcon `ri-incognito-line` with `ri-eye-off-line` and added `autocomplete` attributes on auth forms.
+- **JS & Dark Mode Polish:** Guarded `localStorage` in `try/catch`, scoped dark-mode toggle to dashboard portals (prevents dark-mode bleed on public legal pages), closed public nav & dropdown on `Escape`, stopped dropdown click bubbling, locked scroll when modals open, fixed unread notification `border-left` class (`.cc-notif-unread`), and added dark-mode contrast rules for form controls, badges, `.cc-btn-light`, and `.verify-ok` buttons.
+- **Validation & State Guards:** Added server-side max-length checks in `my-posts.php` and `psychologist-replies.php`, `maxlength="255"` on `admin_note`, dynamic max upload MB text in `includes/uploads.php`, and confirmation dialogs on admin suspend/reactivate buttons.
+
+### Security (Security Tester & PM Audit Remediation)
+- **CLI-Only Guards:** Added `PHP_SAPI !== 'cli'` guards to `database/seed.php`, `tests/run_tests.php`, and `tests/check_syntax.php`, plus refused seeding default demo passwords when `APP_ENV=production` without `--force-prod`.
+- **Internal Directory Protection:** Added deny-all `.htaccess` files inside `config/`, `includes/`, `database/`, and `tests/`; wrapped `php_flag engine off` in `<IfModule mod_php.c>` in `uploads/.htaccess` for PHP-FPM compatibility; blocked `HealLink/` prototype directory in root `.htaccess`.
+- **Zero External PII Avatar Leak:** Replaced external `ui-avatars.com` GET requests in `includes/helpers.php` with locally generated inline SVG initials (`local_initials_svg()`).
+- **Avatar Enumeration & Document Security:** Protected `public/avatar.php` with `require_login`/owner/admin/doctor authorization; added trailing `DIRECTORY_SEPARATOR` path-traversal guards to both `public/avatar.php` and `admin/download-document.php`; added MIME allowlist, `Cache-Control: no-store, private`, PDF attachment disposition, and `log_audit()` to `admin/download-document.php`.
+- **Open Redirect & Log Injection:** Restricted `require_csrf()` referrer redirects to same-host URLs only and sanitized control characters/newlines in `app_log()`.
+- **Psychologist Verification & Credential Tampering:** Blocked unverified psychologists from reading or flagging anonymous posts; required `phone` & `license_number` uniqueness checks, `experience_years` bounds (`0..60`), and automatic reset to `verification_status = 'pending'` when a verified psychologist edits their license number or credential document.
+- **Appointment State Transitions & Audit Trail:** Blocked confirming/completing/cancelling invalid appointment states, set `status = 'pending'` when Admin rejects a psychologist, added audit logging for appointment/admin actions and CSV exports, and added CSV formula-injection neutralization.
+- **Session Hardening:** Enabled `session.use_strict_mode = 1`, `session.use_only_cookies = 1`, 60-minute idle timeout, subdirectory-safe 500 error `Return Home` link, and fixed `public/logout.php` to use `SESSION_COOKIE_NAME`.
+
 ## [1.2.0] — 2026-12-22
 
 ### Fixed

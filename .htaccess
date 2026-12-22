@@ -26,10 +26,10 @@ Options -Indexes -MultiViews
   </IfModule>
 </FilesMatch>
 
-# Block direct HTTP access to internal PHP directories
+# Block direct HTTP access to internal PHP directories and legacy prototype
 <IfModule mod_rewrite.c>
   RewriteEngine On
-  RewriteRule ^(config|includes|database|tests|storage|uploads)(/|$) - [F,L,NC]
+  RewriteRule ^(config|includes|database|tests|storage|uploads|HealLink)(/|$) - [F,L,NC]
 </IfModule>
 
 # Security Headers

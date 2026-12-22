@@ -11,8 +11,8 @@ if (is_post()) {
 
     if ($action === 'update') {
         $content = trim($_POST['content'] ?? '');
-        if (mb_strlen($content) < 10) {
-            flash('error', 'Reply must be at least 10 characters.');
+        if (mb_strlen($content) < 10 || mb_strlen($content) > 3000) {
+            flash('error', 'Reply must be between 10 and 3000 characters.');
         } else {
             $pdo->prepare('UPDATE replies SET content = ?, updated_at = ? WHERE id = ? AND psychologist_id = ?')
                 ->execute([$content, sql_now(), $replyId, $pid]);

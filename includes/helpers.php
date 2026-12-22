@@ -69,9 +69,16 @@ function require_csrf(): void
     if (!csrf_verify()) {
         flash('error', 'Your session expired or the security token was invalid. Please try again.');
         $ref = $_SERVER['HTTP_REFERER'] ?? '';
-        if ($ref !== '' && str_starts_with($ref, 'http')) {
-            header('Location: ' . $ref);
-            exit;
+        if ($ref !== '') {
+            $parsed = parse_url($ref);
+            $refScheme = strtolower((string)($parsed['scheme'] ?? ''));
+            $refHost = strtolower((string)($parsed['host'] ?? ''));
+            $currentHost = strtolower((string)(parse_url('http://' . ($_SERVER['HTTP_HOST'] ?? ''), PHP_URL_HOST) ?? ''));
+            if (in_array($refScheme, ['http', 'https'], true) && $refHost !== '' && $refHost === $currentHost) {
+                $target = ($parsed['path'] ?? '/') . (isset($parsed['query']) ? '?' . $parsed['query'] : '');
+                header('Location: ' . $target);
+                exit;
+            }
         }
         redirect('public/index.php');
     }
@@ -146,24 +153,37 @@ function generate_unique_username(string $firstName, string $lastName): string
 }
 
 // ---------- Formatting ----------
+function local_initials_svg(string $initials, string $bgHex = '#4F46E5', int $size = 128): string
+{
+    $safeInit = htmlspecialchars(mb_strtoupper(mb_substr($initials, 0, 2)), ENT_QUOTES | ENT_XML1, 'UTF-8');
+    $fontSize = (int)round($size * 0.38);
+    $svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' . $size . '" height="' . $size . '" viewBox="0 0 ' . $size . ' ' . $size . '">'
+         . '<rect width="100%" height="100%" fill="' . $bgHex . '"/>'
+         . '<text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="#FFFFFF" font-family="system-ui,Segoe UI,Arial,sans-serif" font-weight="700" font-size="' . $fontSize . '">' . $safeInit . '</text>'
+         . '</svg>';
+    return 'data:image/svg+xml;base64,' . base64_encode($svg);
+}
+
 function avatar_url(?array $user, int $size = 128): string
 {
-    if ($user && !empty($user['avatar_path'])) {
+    if ($user && !empty($user['avatar_path']) && !empty($user['id'])) {
         $full = APP_ROOT . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, ltrim($user['avatar_path'], '/'));
         if (is_file($full)) {
             return url('public/avatar.php?u=' . (int)$user['id']);
         }
     }
-    $name = $user ? trim(($user['first_name'] ?? '') . ' ' . ($user['last_name'] ?? '')) : 'Member';
-    if ($name === '') {
-        $name = 'CareConnect';
+    $first = trim((string)($user['first_name'] ?? ''));
+    $last  = trim((string)($user['last_name'] ?? ''));
+    $initials = ($first !== '' ? mb_substr($first, 0, 1) : '') . ($last !== '' ? mb_substr($last, 0, 1) : '');
+    if ($initials === '') {
+        $initials = 'CC';
     }
-    return 'https://ui-avatars.com/api/?name=' . urlencode($name) . '&background=4F46E5&color=fff&size=' . $size;
+    return local_initials_svg($initials, '#4F46E5', $size);
 }
 
 function anon_avatar_url(string $code, int $size = 96): string
 {
-    return 'https://ui-avatars.com/api/?name=' . urlencode('AN') . '&background=312E81&color=fff&size=' . $size;
+    return local_initials_svg('AN', '#312E81', $size);
 }
 
 function time_ago(?string $datetime): string
@@ -305,6 +325,96 @@ function app_log(string $level, string $message): void
     if (!is_dir(LOG_DIR)) {
         @mkdir(LOG_DIR, 0775, true);
     }
-    $line = sprintf("[%s] [%s] [%s] %s\n", date('Y-m-d H:i:s'), strtoupper($level), client_ip(), $message);
+    $cleanMsg = preg_replace('/[\x00-\x1F\x7F]+/', ' ', $message) ?? '';
+    $cleanLvl = preg_replace('/[^A-Z0-9_]/', '', strtoupper($level)) ?: 'INFO';
+    $line = sprintf("[%s] [%s] [%s] %s\n", date('Y-m-d H:i:s'), $cleanLvl, client_ip(), mb_substr($cleanMsg, 0, 1000));
     @file_put_contents(LOG_DIR . DIRECTORY_SEPARATOR . 'app.log', $line, FILE_APPEND | LOCK_EX);
+}
+
+/**
+ * Validate strong password policy (min 8 chars, at least 1 letter & 1 number).
+ * Returns error string if invalid, or null if valid.
+ */
+function validate_strong_password(string $password): ?string
+{
+    if (strlen($password) < 8) {
+        return 'Password must be at least 8 characters long.';
+    }
+    if (!preg_match('/[A-Za-z]/', $password) || !preg_match('/[0-9]/', $password)) {
+        return 'Password must include at least one letter and one number.';
+    }
+    return null;
+}
+
+/**
+ * Safely delete an uploaded file inside uploads/documents/ or uploads/avatars/.
+ */
+function safe_unlink_upload(?string $relPath): void
+{
+    if (!$relPath) {
+        return;
+    }
+    $clean = ltrim(str_replace('\\', '/', $relPath), '/');
+    if (!str_starts_with($clean, 'uploads/documents/') && !str_starts_with($clean, 'uploads/avatars/')) {
+        return;
+    }
+    $full = realpath(APP_ROOT . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $clean));
+    $base = realpath(UPLOAD_DIR);
+    if ($full && $base && str_starts_with($full, $base . DIRECTORY_SEPARATOR) && is_file($full)) {
+        @unlink($full);
+    }
+}
+
+/**
+ * Compute pagination metadata safely.
+ */
+function paginate_meta(int $totalItems, int $perPage = 10): array
+{
+    $perPage = max(1, $perPage);
+    $totalPages = max(1, (int)ceil($totalItems / $perPage));
+    $page = max(1, min($totalPages, (int)($_GET['page'] ?? 1)));
+    $offset = ($page - 1) * $perPage;
+    return [
+        'total'       => $totalItems,
+        'per_page'    => $perPage,
+        'page'        => $page,
+        'total_pages' => $totalPages,
+        'offset'      => $offset,
+    ];
+}
+
+/**
+ * Render clean pagination links preserving existing GET filters.
+ */
+function render_pagination(array $meta, string $basePath): string
+{
+    if (($meta['total_pages'] ?? 1) <= 1) {
+        return '';
+    }
+    $page = (int)$meta['page'];
+    $totalPages = (int)$meta['total_pages'];
+    $query = $_GET;
+
+    $buildLink = static function (int $p) use ($basePath, $query): string {
+        $query['page'] = $p;
+        return url($basePath . '?' . http_build_query($query));
+    };
+
+    $html = '<nav class="cc-pagination" aria-label="Pagination">';
+    $html .= '<span class="cc-page-info">Page ' . $page . ' of ' . $totalPages . ' (' . (int)$meta['total'] . ' items)</span>';
+    $html .= '<div class="cc-page-links">';
+    if ($page > 1) {
+        $html .= '<a class="cc-page-btn" href="' . e($buildLink($page - 1)) . '">&laquo; Prev</a>';
+    }
+    $start = max(1, $page - 2);
+    $end = min($totalPages, $page + 2);
+    for ($i = $start; $i <= $end; $i++) {
+        $active = $i === $page ? ' active' : '';
+        $html .= '<a class="cc-page-btn' . $active . '" href="' . e($buildLink($i)) . '">' . $i . '</a>';
+    }
+    if ($page < $totalPages) {
+        $html .= '<a class="cc-page-btn" href="' . e($buildLink($page + 1)) . '">Next &raquo;</a>';
+    }
+    $html .= '</div></nav>';
+    return $html;
 }

@@ -23,6 +23,10 @@ if (is_post()) {
     }
 
     if ($action === 'confirm') {
+        if (!in_array($appt['status'], ['pending', 'rescheduled'], true)) {
+            flash('error', 'Only pending or rescheduled appointments can be confirmed.');
+            redirect('psychologist/psychologist-appointments.php');
+        }
         $rawLink = trim($_POST['meeting_link'] ?? '');
         $link = safe_external_url($rawLink);
         if ($rawLink !== '' && $link === null) {
@@ -31,16 +35,27 @@ if (is_post()) {
         }
         $pdo->prepare("UPDATE appointments SET status = 'confirmed', meeting_link = ?, updated_at = ? WHERE id = ?")
             ->execute([$link, sql_now(), $apptId]);
+        log_audit($pid, 'confirm_appointment', 'appointment', $apptId, $appt['booking_code']);
         create_notification((int)$appt['user_id'], 'appointment', 'Appointment Confirmed', 'Your booking [' . $appt['booking_code'] . '] on ' . $appt['appointment_date'] . ' at ' . $appt['appointment_time'] . ' is confirmed.', 'dashboard/userdash/appointments.php');
         flash('success', 'Appointment confirmed!');
     } elseif ($action === 'complete') {
+        if (!in_array($appt['status'], ['confirmed', 'pending', 'rescheduled'], true)) {
+            flash('error', 'This appointment cannot be marked completed.');
+            redirect('psychologist/psychologist-appointments.php');
+        }
         $notes = trim($_POST['psychologist_notes'] ?? '');
         $pdo->prepare("UPDATE appointments SET status = 'completed', psychologist_notes = ?, updated_at = ? WHERE id = ?")
             ->execute([$notes !== '' ? $notes : null, sql_now(), $apptId]);
+        log_audit($pid, 'complete_appointment', 'appointment', $apptId, $appt['booking_code']);
         create_notification((int)$appt['user_id'], 'appointment', 'Session Completed', 'Your counseling session [' . $appt['booking_code'] . '] has been marked completed.', 'dashboard/userdash/appointments.php');
         flash('success', 'Session marked completed.');
     } elseif ($action === 'cancel') {
+        if (!in_array($appt['status'], ['pending', 'confirmed', 'rescheduled'], true)) {
+            flash('error', 'This appointment cannot be cancelled.');
+            redirect('psychologist/psychologist-appointments.php');
+        }
         $pdo->prepare("UPDATE appointments SET status = 'cancelled', updated_at = ? WHERE id = ?")->execute([sql_now(), $apptId]);
+        log_audit($pid, 'cancel_appointment', 'appointment', $apptId, $appt['booking_code']);
         create_notification((int)$appt['user_id'], 'appointment', 'Appointment Cancelled', 'Booking [' . $appt['booking_code'] . '] was cancelled by the psychologist.', 'dashboard/userdash/appointments.php');
         flash('success', 'Appointment cancelled.');
     }
@@ -113,7 +128,9 @@ require __DIR__ . '/../includes/layouts/psych_header.php';
 
                 <?php if (in_array($a['status'], ['pending', 'rescheduled', 'confirmed'], true) && $user['verification_status'] === 'verified'): ?>
                     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px solid #e2e8f0;">
-                        <?php if ($a['status'] !== 'confirmed'): ?>
+                        <?php if ($a['status'] === 'confirmed'): ?>
+                            <a href="<?= e(url('psychologist/session-chat.php?id=' . (int)$a['id'])) ?>" class="cc-btn cc-btn-primary cc-btn-sm"><i class="bi bi-chat-dots-fill"></i> Private Chat</a>
+                        <?php else: ?>
                             <button type="button" class="cc-btn cc-btn-success cc-btn-sm" data-modal-open="confirm<?= (int)$a['id'] ?>"><i class="bi bi-check-circle"></i> Confirm</button>
                         <?php endif; ?>
                         <button type="button" class="cc-btn cc-btn-primary cc-btn-sm" data-modal-open="complete<?= (int)$a['id'] ?>"><i class="bi bi-check2-all"></i> Mark Completed</button>
@@ -123,6 +140,10 @@ require __DIR__ . '/../includes/layouts/psych_header.php';
                             <input type="hidden" name="appointment_id" value="<?= (int)$a['id'] ?>">
                             <button type="submit" class="cc-btn cc-btn-danger cc-btn-sm"><i class="bi bi-x-circle"></i> Cancel</button>
                         </form>
+                    </div>
+                <?php elseif ($a['status'] === 'completed' && $user['verification_status'] === 'verified'): ?>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px solid #e2e8f0;">
+                        <a href="<?= e(url('psychologist/session-chat.php?id=' . (int)$a['id'])) ?>" class="cc-btn cc-btn-light cc-btn-sm"><i class="bi bi-chat-text"></i> View Transcript</a>
                     </div>
                 <?php endif; ?>
             </div>

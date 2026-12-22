@@ -170,6 +170,9 @@ z-index:-1;
 
 .nav__links.open{
 transform:translateY(0);
+max-height:calc(100dvh - 70px);
+overflow-y:auto;
+justify-content:flex-start;
 }
 
 .nav__links li{

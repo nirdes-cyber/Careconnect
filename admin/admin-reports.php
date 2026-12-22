@@ -17,9 +17,21 @@ if (isset($_GET['export']) && $_GET['export'] === 'csv') {
                 p.created_at
          FROM posts p ORDER BY p.created_at DESC"
     )->fetchAll();
+    $csvCell = static function (mixed $v): string {
+        $s = (string)$v;
+        return ($s !== '' && in_array($s[0], ['=', '+', '-', '@', "\t", "\r"], true)) ? ("'" . $s) : $s;
+    };
     foreach ($rows as $row) {
-        fputcsv($out, [$row['anon_post_code'], $row['category'], $row['privacy'], $row['status'], $row['reply_count'], $row['created_at']]);
+        fputcsv($out, [
+            $csvCell($row['anon_post_code']),
+            $csvCell($row['category']),
+            $csvCell($row['privacy']),
+            $csvCell($row['status']),
+            (int)$row['reply_count'],
+            $csvCell($row['created_at']),
+        ]);
     }
+    log_audit((int)$admin['id'], 'export_csv', 'report', null, 'Exported anonymized posts CSV');
     fclose($out);
     exit;
 }

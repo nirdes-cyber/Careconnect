@@ -16,7 +16,8 @@ function handle_upload(array $file, string $type = 'document'): array
     }
 
     if (($file['size'] ?? 0) <= 0 || ($file['size'] ?? 0) > MAX_UPLOAD_BYTES) {
-        return ['ok' => false, 'error' => 'File size must be between 1 byte and 5 MB.'];
+        $maxMb = (int)round(MAX_UPLOAD_BYTES / (1024 * 1024));
+        return ['ok' => false, 'error' => "File size must be between 1 byte and {$maxMb} MB."];
     }
 
     $tmpPath = $file['tmp_name'] ?? '';

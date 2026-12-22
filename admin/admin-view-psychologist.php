@@ -24,7 +24,7 @@ if (is_post()) {
         log_audit((int)$admin['id'], 'verify_psychologist', 'user', $pid, $psych['license_number']);
         flash('success', 'Psychologist approved and verified!');
     } elseif ($action === 'reject') {
-        $pdo->prepare("UPDATE users SET verification_status = 'rejected', verification_note = ?, updated_at = ? WHERE id = ?")
+        $pdo->prepare("UPDATE users SET verification_status = 'rejected', status = 'pending', verification_note = ?, updated_at = ? WHERE id = ?")
             ->execute([$note !== '' ? $note : 'Credential document could not be verified.', sql_now(), $pid]);
         create_notification($pid, 'verification', 'Credential Verification Rejected', 'Please review: ' . ($note ?: 'Credential document could not be verified.'), 'psychologist/psychologist-profile.php');
         log_audit((int)$admin['id'], 'reject_psychologist', 'user', $pid, $note);
@@ -32,9 +32,13 @@ if (is_post()) {
     } elseif ($action === 'toggle_status') {
         $newStatus = $psych['status'] === 'suspended' ? 'active' : 'suspended';
         $pdo->prepare('UPDATE users SET status = ?, updated_at = ? WHERE id = ?')->execute([$newStatus, sql_now(), $pid]);
+        log_audit((int)$admin['id'], $newStatus === 'suspended' ? 'suspend_psychologist' : 'activate_psychologist', 'user', $pid, $psych['email']);
         flash('success', 'Status updated to ' . $newStatus . '.');
     } elseif ($action === 'delete') {
+        safe_unlink_upload($psych['avatar_path'] ?? null);
+        safe_unlink_upload($psych['id_document_path'] ?? null);
         $pdo->prepare("DELETE FROM users WHERE id = ? AND role = 'psychologist'")->execute([$pid]);
+        log_audit((int)$admin['id'], 'delete_psychologist', 'user', $pid, $psych['email'] . ' and files');
         flash('success', 'Psychologist deleted.');
         redirect('admin/admin-psychologists.php');
     }

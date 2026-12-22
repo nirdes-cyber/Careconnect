@@ -7,6 +7,7 @@ $extraCss = $extraCss ?? [];
 $avatar = avatar_url($user, 96);
 $openReportsCount = (int)db()->query("SELECT COUNT(*) FROM reports WHERE status = 'open'")->fetchColumn();
 $pendingPsychCount = (int)db()->query("SELECT COUNT(*) FROM users WHERE role = 'psychologist' AND verification_status = 'pending'")->fetchColumn();
+$adminUnreadNotifs = unread_notification_count((int)$user['id']);
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -48,6 +49,10 @@ $pendingPsychCount = (int)db()->query("SELECT COUNT(*) FROM users WHERE role = '
                 </ul>
             </div>
             <div class="nav-right">
+                <a href="<?= e(url('admin/admin-notifications.php')) ?>" class="nav-theme" title="Notifications" style="position:relative;text-decoration:none;">
+                    <i class="bi bi-bell"></i>
+                    <?php if ($adminUnreadNotifs > 0): ?><span class="nav-badge" style="position:absolute;top:-5px;right:-6px;margin:0;"><?= $adminUnreadNotifs ?></span><?php endif; ?>
+                </a>
                 <button class="nav-theme" id="navThemeBtn" title="Toggle theme"><i class="bi bi-moon"></i></button>
                 <div class="nav-profile">
                     <button class="nav-profile-btn" id="navProfileBtn">
@@ -61,7 +66,7 @@ $pendingPsychCount = (int)db()->query("SELECT COUNT(*) FROM users WHERE role = '
                     </div>
                 </div>
             </div>
-            <button class="mobile-menu-btn" id="mobileMenuBtn"><i class="bi bi-list"></i></button>
+            <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Open menu"><i class="bi bi-list"></i></button>
         </div>
     </nav>
 
@@ -72,7 +77,7 @@ $pendingPsychCount = (int)db()->query("SELECT COUNT(*) FROM users WHERE role = '
                 <span>CareConnect</span>
                 <span class="admin-badge-sm">Admin</span>
             </div>
-            <button class="mobile-sidebar-close" id="mobileSidebarClose"><i class="bi bi-x-lg"></i></button>
+            <button class="mobile-sidebar-close" id="mobileSidebarClose" aria-label="Close menu"><i class="bi bi-x-lg"></i></button>
         </div>
         <ul class="mobile-sidebar-links">
             <li><a href="<?= e(url('admin/admin-dashboard.php')) ?>" class="<?= $activeNav === 'dashboard' ? 'active' : '' ?>"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a></li>
@@ -80,6 +85,7 @@ $pendingPsychCount = (int)db()->query("SELECT COUNT(*) FROM users WHERE role = '
             <li><a href="<?= e(url('admin/admin-psychologists.php')) ?>" class="<?= $activeNav === 'psychologists' ? 'active' : '' ?>"><i class="bi bi-person-badge"></i> Psychologists</a></li>
             <li><a href="<?= e(url('admin/admin-posts.php')) ?>" class="<?= $activeNav === 'posts' ? 'active' : '' ?>"><i class="bi bi-journal-text"></i> Posts &amp; Moderation</a></li>
             <li><a href="<?= e(url('admin/admin-reports.php')) ?>" class="<?= $activeNav === 'reports' ? 'active' : '' ?>"><i class="bi bi-bar-chart"></i> Reports</a></li>
+            <li><a href="<?= e(url('admin/admin-notifications.php')) ?>" class="<?= $activeNav === 'notifications' ? 'active' : '' ?>"><i class="bi bi-bell"></i> Notifications<?php if ($adminUnreadNotifs > 0): ?> <span class="badge"><?= $adminUnreadNotifs ?></span><?php endif; ?></a></li>
             <li><a href="<?= e(url('admin/admin-settings.php')) ?>" class="<?= $activeNav === 'settings' ? 'active' : '' ?>"><i class="bi bi-gear"></i> Settings</a></li>
             <li><a href="<?= e(url('public/logout.php')) ?>" class="logout-item"><i class="bi bi-box-arrow-right"></i> Logout</a></li>
         </ul>

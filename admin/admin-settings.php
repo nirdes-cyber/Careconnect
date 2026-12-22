@@ -20,11 +20,17 @@ if (is_post()) {
         $conf = $_POST['confirm_password'] ?? '';
         if (!password_verify($cur, $admin['password_hash'])) {
             flash('error', 'Current password is incorrect.');
-        } elseif (strlen($new) < 6 || $new !== $conf) {
-            flash('error', 'New password must be at least 6 characters and match confirmation.');
+        } elseif (($pwErr = validate_strong_password($new)) !== null) {
+            flash('error', $pwErr);
+        } elseif ($new !== $conf) {
+            flash('error', 'New passwords do not match.');
         } else {
             $pdo->prepare('UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?')
                 ->execute([password_hash($new, PASSWORD_DEFAULT), sql_now(), (int)$admin['id']]);
+            if (PHP_SAPI !== 'cli' && session_status() === PHP_SESSION_ACTIVE) {
+                session_regenerate_id(true);
+            }
+            log_audit((int)$admin['id'], 'change_password', 'user', (int)$admin['id'], 'Admin changed password');
             flash('success', 'Admin password updated.');
         }
     } elseif ($action === 'mark_msg_read') {

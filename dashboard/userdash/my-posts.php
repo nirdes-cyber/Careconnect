@@ -28,8 +28,8 @@ if (is_post()) {
         $content = trim($_POST['content'] ?? '');
         $isAnon = ($_POST['privacy'] ?? 'anonymous') === 'public' ? 0 : 1;
 
-        if ($title === '' || !in_array($category, POST_CATEGORIES, true) || mb_strlen($content) < 10) {
-            flash('error', 'Please provide a valid title, category, and content (min 10 chars).');
+        if ($title === '' || mb_strlen($title) > 150 || !in_array($category, POST_CATEGORIES, true) || mb_strlen($content) < 10 || mb_strlen($content) > 2000) {
+            flash('error', 'Please provide a valid title (max 150 chars), category, and content (10–2000 chars).');
         } else {
             $stmt = $pdo->prepare(
                 'UPDATE posts SET title = ?, category = ?, content = ?, is_anonymous = ?, updated_at = ?
@@ -43,14 +43,18 @@ if (is_post()) {
 }
 
 $filterCat = trim($_GET['category'] ?? 'all');
-$sql = "SELECT p.*, (SELECT COUNT(*) FROM replies r WHERE r.post_id = p.id AND r.status = 'published') AS reply_count
-        FROM posts p WHERE p.user_id = ?";
+$whereSql = ' WHERE p.user_id = ?';
 $params = [$uid];
 if ($filterCat !== 'all' && in_array($filterCat, POST_CATEGORIES, true)) {
-    $sql .= ' AND p.category = ?';
+    $whereSql .= ' AND p.category = ?';
     $params[] = $filterCat;
 }
-$sql .= ' ORDER BY p.created_at DESC, p.id DESC';
+$cntStmt = $pdo->prepare('SELECT COUNT(*) FROM posts p' . $whereSql);
+$cntStmt->execute($params);
+$pgMeta = paginate_meta((int)$cntStmt->fetchColumn(), 10);
+
+$sql = "SELECT p.*, (SELECT COUNT(*) FROM replies r WHERE r.post_id = p.id AND r.status = 'published') AS reply_count FROM posts p"
+     . $whereSql . ' ORDER BY p.created_at DESC, p.id DESC LIMIT ' . (int)$pgMeta['per_page'] . ' OFFSET ' . (int)$pgMeta['offset'];
 $stmt = $pdo->prepare($sql);
 $stmt->execute($params);
 $posts = $stmt->fetchAll();
@@ -171,5 +175,6 @@ require __DIR__ . '/../../includes/layouts/user_header.php';
                     </div>
                 </div>
             <?php endforeach; ?>
+            <?= render_pagination($pgMeta, 'dashboard/userdash/my-posts.php') ?>
         <?php endif; ?>
 <?php require __DIR__ . '/../../includes/layouts/user_footer.php'; ?>

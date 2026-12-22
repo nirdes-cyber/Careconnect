@@ -1,7 +1,7 @@
 <?php
 require_once __DIR__ . '/../includes/bootstrap.php';
 logout_user();
-session_name('careconnect_sess');
+session_name(SESSION_COOKIE_NAME);
 if (session_status() === PHP_SESSION_NONE && PHP_SAPI !== 'cli') {
     session_start();
 }

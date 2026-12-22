@@ -24,11 +24,23 @@ if (is_post()) {
             flash('error', 'Please select a verified psychologist.');
         } elseif ($date === '' || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) || $date < date('Y-m-d')) {
             flash('error', 'Please choose today or a future date.');
-        } elseif ($time === '') {
-            flash('error', 'Please choose a preferred time slot.');
+        } elseif (!in_array($time, APPOINTMENT_TIME_SLOTS, true)) {
+            flash('error', 'Please choose a valid time slot.');
         } elseif (!in_array($type, SESSION_TYPES, true)) {
             flash('error', 'Please select a valid session type.');
         } else {
+            // Double-booking conflict prevention
+            $conflict = $pdo->prepare(
+                "SELECT id FROM appointments
+                 WHERE psychologist_id = ? AND appointment_date = ? AND appointment_time = ?
+                   AND status IN ('pending','confirmed','rescheduled') LIMIT 1"
+            );
+            $conflict->execute([$psychId, $date, $time]);
+            if ($conflict->fetch()) {
+                flash('error', 'That time slot is already booked for this psychologist. Please choose another date or time.');
+                redirect('dashboard/userdash/appointments.php?psych=' . $psychId);
+            }
+
             $code = generate_booking_code();
             $stmt = $pdo->prepare(
                 'INSERT INTO appointments (booking_code, user_id, psychologist_id, appointment_date, appointment_time, session_type, duration_minutes, is_anonymous, reason, status)
@@ -73,10 +85,20 @@ if (is_post()) {
         $appt = $chk->fetch();
         if (!$appt) {
             flash('error', 'Appointment not found.');
-        } elseif ($newDate < date('Y-m-d') || $newTime === '') {
-            flash('error', 'Please provide a valid future date and time.');
+        } elseif (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $newDate) || $newDate < date('Y-m-d') || !in_array($newTime, APPOINTMENT_TIME_SLOTS, true)) {
+            flash('error', 'Please provide a valid future date and time slot.');
         } else {
-            $pdo->prepare("UPDATE appointments SET appointment_date = ?, appointment_time = ?, status = 'rescheduled', updated_at = ? WHERE id = ?")
+            $conflict = $pdo->prepare(
+                "SELECT id FROM appointments
+                 WHERE psychologist_id = ? AND appointment_date = ? AND appointment_time = ?
+                   AND status IN ('pending','confirmed','rescheduled') AND id != ? LIMIT 1"
+            );
+            $conflict->execute([(int)$appt['psychologist_id'], $newDate, $newTime, $apptId]);
+            if ($conflict->fetch()) {
+                flash('error', 'That time slot is already booked. Please choose a different time.');
+                redirect('dashboard/userdash/appointments.php');
+            }
+            $pdo->prepare("UPDATE appointments SET appointment_date = ?, appointment_time = ?, meeting_link = NULL, status = 'rescheduled', updated_at = ? WHERE id = ?")
                 ->execute([$newDate, $newTime, sql_now(), $apptId]);
             create_notification((int)$appt['psychologist_id'], 'appointment', 'Appointment Rescheduled', 'Booking [' . $appt['booking_code'] . '] moved to ' . $newDate . ' at ' . $newTime . '.', 'psychologist/psychologist-appointments.php');
             flash('success', 'Appointment rescheduled to ' . $newDate . ' at ' . $newTime . '.');
@@ -154,9 +176,15 @@ require __DIR__ . '/../../includes/layouts/user_header.php';
                             <div class="info-row"><i class="bi <?= $a['is_anonymous'] ? 'bi-incognito' : 'bi-person' ?>"></i><span><?= $a['is_anonymous'] ? 'Anonymous Session' : 'Standard Session' ?></span></div>
                             <?php if (($safeLink = safe_external_url($a['meeting_link'] ?? '')) !== null && $a['status'] === 'confirmed'): ?>
                                 <div class="info-row"><i class="bi bi-link-45deg"></i><a href="<?= e($safeLink) ?>" target="_blank" rel="noopener noreferrer" style="color:var(--cc-primary);font-weight:600;">Join Session Link</a></div>
+                                <?php if ($a['is_anonymous']): ?>
+                                    <small style="color:var(--cc-muted);display:block;margin-top:4px;"><i class="bi bi-shield-lock"></i> Privacy tip: For anonymity, join using a nickname / incognito browser profile.</small>
+                                <?php endif; ?>
                             <?php endif; ?>
                         </div>
                         <div class="appt-btns" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+                            <?php if ($a['status'] === 'confirmed'): ?>
+                                <a href="<?= e(url('dashboard/userdash/session-chat.php?id=' . (int)$a['id'])) ?>" class="cc-btn cc-btn-primary cc-btn-sm"><i class="bi bi-chat-dots-fill"></i> Private Chat</a>
+                            <?php endif; ?>
                             <button type="button" class="cc-btn cc-btn-warning cc-btn-sm" data-modal-open="resched<?= (int)$a['id'] ?>"><i class="bi bi-clock"></i> Reschedule</button>
                             <form method="POST" class="cc-inline-form" data-confirm="Cancel this appointment?">
                                 <?= csrf_field() ?>
@@ -184,7 +212,11 @@ require __DIR__ . '/../../includes/layouts/user_header.php';
                                     </div>
                                     <div class="cc-form-group">
                                         <label>New Time</label>
-                                        <input type="text" name="appointment_time" value="<?= e($a['appointment_time']) ?>" placeholder="e.g. 10:30 AM" required>
+                                        <select name="appointment_time" required>
+                                            <?php foreach (APPOINTMENT_TIME_SLOTS as $slot): ?>
+                                                <option value="<?= e($slot) ?>" <?= $a['appointment_time'] === $slot ? 'selected' : '' ?>><?= e($slot) ?></option>
+                                            <?php endforeach; ?>
+                                        </select>
                                     </div>
                                 </div>
                                 <div style="display:flex;justify-content:flex-end;gap:8px;">
@@ -226,6 +258,11 @@ require __DIR__ . '/../../includes/layouts/user_header.php';
                                 </div>
                             <?php endif; ?>
                         </div>
+                        <?php if ($a['status'] === 'completed'): ?>
+                            <div class="appt-btns" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+                                <a href="<?= e(url('dashboard/userdash/session-chat.php?id=' . (int)$a['id'])) ?>" class="cc-btn cc-btn-light cc-btn-sm"><i class="bi bi-chat-text"></i> View Transcript</a>
+                            </div>
+                        <?php endif; ?>
                     </div>
                 <?php endforeach; endif; ?>
             </div>
@@ -263,12 +300,9 @@ require __DIR__ . '/../../includes/layouts/user_header.php';
                             <div class="cc-form-group">
                                 <label>Preferred Time *</label>
                                 <select name="appointment_time" required>
-                                    <option value="09:00 AM">09:00 AM</option>
-                                    <option value="10:30 AM">10:30 AM</option>
-                                    <option value="12:00 PM">12:00 PM</option>
-                                    <option value="02:00 PM">02:00 PM</option>
-                                    <option value="03:30 PM">03:30 PM</option>
-                                    <option value="05:00 PM">05:00 PM</option>
+                                    <?php foreach (APPOINTMENT_TIME_SLOTS as $slot): ?>
+                                        <option value="<?= e($slot) ?>"><?= e($slot) ?></option>
+                                    <?php endforeach; ?>
                                 </select>
                             </div>
                         </div>

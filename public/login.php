@@ -56,7 +56,7 @@ require __DIR__ . '/../includes/layouts/public_header.php';
       <h1>Welcome back to CareConnect</h1>
       <p>Sign in to manage your anonymous posts, read guidance from verified psychologists, and track your counseling sessions privately.</p>
       <ul class="auth-points">
-        <li><i class="ri-incognito-line"></i> Strict anonymous posting protection</li>
+        <li><i class="ri-eye-off-line"></i> Strict anonymous posting protection</li>
         <li><i class="ri-shield-check-line"></i> Verified licensed psychologists</li>
         <li><i class="ri-lock-password-line"></i> Encrypted &amp; CSRF-protected sessions</li>
       </ul>
@@ -73,12 +73,15 @@ require __DIR__ . '/../includes/layouts/public_header.php';
           <?= csrf_field() ?>
           <div class="input-group">
             <label for="email">Email Address</label>
-            <input id="email" name="email" type="email" placeholder="you@example.com" value="<?= e($emailValue) ?>" required />
+            <input id="email" name="email" type="email" autocomplete="email" placeholder="you@example.com" value="<?= e($emailValue) ?>" required />
           </div>
 
           <div class="input-group">
-            <label for="password">Password</label>
-            <input id="password" name="password" type="password" placeholder="Enter your password" required />
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <label for="password">Password</label>
+              <a href="<?= e(url('public/forgot-password.php')) ?>" style="font-size:0.82rem;color:#4f46e5;font-weight:600;">Forgot password?</a>
+            </div>
+            <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required />
           </div>
 
           <button type="submit" class="auth-btn">Sign In</button>

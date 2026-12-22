@@ -26,12 +26,18 @@ if (is_post()) {
         $pdo->prepare('UPDATE replies SET is_read_by_user = 1 WHERE id = ?')->execute([$replyId]);
         flash('success', 'Reply marked as read.');
     } elseif ($action === 'report') {
+        $dup = $pdo->prepare("SELECT id FROM reports WHERE reporter_id = ? AND target_type = 'reply' AND target_id = ? AND status = 'open' LIMIT 1");
+        $dup->execute([$uid, $replyId]);
+        if ($dup->fetch()) {
+            flash('warning', 'You already have an open report on this reply. Our team is reviewing it.');
+            redirect('dashboard/userdash/replies.php');
+        }
         $reason = trim($_POST['reason'] ?? 'Inappropriate guidance');
         $details = trim($_POST['details'] ?? '');
         $pdo->prepare("INSERT INTO reports (reporter_id, target_type, target_id, reason, details) VALUES (?, 'reply', ?, ?, ?)")
-            ->execute([$uid, $replyId, mb_substr($reason, 0, 120), $details]);
+            ->execute([$uid, $replyId, mb_substr($reason, 0, 120), mb_substr($details, 0, 1000)]);
         $pdo->prepare("UPDATE replies SET status = 'flagged' WHERE id = ?")->execute([$replyId]);
-        notify_admins('report', 'Reply Flagged by User', 'A reply was reported for: ' . $reason, 'admin/admin-posts.php');
+        notify_admins('report', 'Reply Flagged by User', 'A reply was reported for: ' . $reason, 'admin/admin-posts.php?tab=reports');
         log_audit($uid, 'report_reply', 'reply', $replyId, $reason);
         flash('success', 'Reply reported. Our admin moderation team will review it shortly.');
     }

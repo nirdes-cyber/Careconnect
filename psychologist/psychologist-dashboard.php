@@ -19,16 +19,19 @@ $stmtHelpful = $pdo->prepare('SELECT COUNT(*) FROM replies WHERE psychologist_id
 $stmtHelpful->execute([$pid]);
 $helpfulCount = (int)$stmtHelpful->fetchColumn();
 
-// STRICT ANONYMITY: Only fetch author first_name when is_anonymous = 0
-$recentPosts = $pdo->query(
-    "SELECT p.id, p.anon_post_code, p.title, p.category, p.content, p.is_anonymous, p.status, p.created_at,
-            CASE WHEN p.is_anonymous = 1 THEN NULL ELSE u.first_name END AS public_author
-     FROM posts p
-     LEFT JOIN users u ON u.id = p.user_id AND p.is_anonymous = 0
-     WHERE p.status IN ('new','pending')
-     ORDER BY p.created_at DESC, p.id DESC
-     LIMIT 5"
-)->fetchAll();
+// STRICT VERIFICATION & ANONYMITY: Only verified clinicians preview anonymous posts.
+$recentPosts = [];
+if ($user['verification_status'] === 'verified') {
+    $recentPosts = $pdo->query(
+        "SELECT p.id, p.anon_post_code, p.title, p.category, p.content, p.is_anonymous, p.status, p.created_at,
+                CASE WHEN p.is_anonymous = 1 THEN NULL ELSE u.first_name END AS public_author
+         FROM posts p
+         LEFT JOIN users u ON u.id = p.user_id AND p.is_anonymous = 0
+         WHERE p.status IN ('new','pending')
+         ORDER BY p.created_at DESC, p.id DESC
+         LIMIT 5"
+    )->fetchAll();
+}
 
 // Upcoming appointments (anonymous sessions hide client identity — portable across MySQL & SQLite)
 $stmtUp = $pdo->prepare(

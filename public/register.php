@@ -80,7 +80,7 @@ require __DIR__ . '/../includes/layouts/public_header.php';
       </p>
       <ul class="auth-points">
         <li><i class="ri-shield-check-line"></i> Private identity verification (Admin-only review)</li>
-        <li><i class="ri-incognito-line"></i> Unique anonymous post codes hide your identity</li>
+        <li><i class="ri-eye-off-line"></i> Unique anonymous post codes hide your identity</li>
         <li><i class="ri-mental-health-line"></i> Licensed psychologists manually verified</li>
         <li><i class="ri-file-lock-line"></i> Documents protected from public access</li>
       </ul>
@@ -175,12 +175,12 @@ require __DIR__ . '/../includes/layouts/public_header.php';
 
           <div class="input-row">
             <div class="input-group">
-              <label for="password">Password * (min 6 chars)</label>
-              <input id="password" name="password" type="password" placeholder="Create password" minlength="6" required />
+              <label for="password">Password * (min 8 chars, letters + numbers)</label>
+              <input id="password" name="password" type="password" autocomplete="new-password" placeholder="Create strong password" minlength="8" required />
             </div>
             <div class="input-group">
               <label for="confirm_password">Confirm Password *</label>
-              <input id="confirm_password" name="confirm_password" type="password" placeholder="Repeat password" minlength="6" required />
+              <input id="confirm_password" name="confirm_password" type="password" autocomplete="new-password" placeholder="Repeat password" minlength="8" required />
             </div>
           </div>
 

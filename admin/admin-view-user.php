@@ -35,8 +35,10 @@ if (is_post()) {
         log_audit((int)$admin['id'], $newStatus === 'suspended' ? 'suspend_user' : 'activate_user', 'user', $uid, null);
         flash('success', 'User status updated to ' . $newStatus . '.');
     } elseif ($action === 'delete') {
+        safe_unlink_upload($target['avatar_path'] ?? null);
+        safe_unlink_upload($target['id_document_path'] ?? null);
         $pdo->prepare("DELETE FROM users WHERE id = ? AND role = 'user'")->execute([$uid]);
-        log_audit((int)$admin['id'], 'delete_user', 'user', $uid, $target['email']);
+        log_audit((int)$admin['id'], 'delete_user', 'user', $uid, $target['email'] . ' and files');
         flash('success', 'User deleted.');
         redirect('admin/admin-users.php');
     }

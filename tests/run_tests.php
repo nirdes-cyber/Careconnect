@@ -1,6 +1,11 @@
 <?php
 declare(strict_types=1);
 
+if (PHP_SAPI !== 'cli') {
+    http_response_code(403);
+    exit('CLI access only.');
+}
+
 /**
  * CareConnect Full-Phase Automated Test Suite
  * Tests:
@@ -48,6 +53,7 @@ function run_seeder(string $root, string $testDbPath): string
         'CARECONNECT_DB_DRIVER'   => 'sqlite',
         'CARECONNECT_SQLITE_PATH' => $testDbPath,
         'CARECONNECT_BASE_URL'    => '',
+        'CARECONNECT_APP_ENV'     => 'development',
     ]);
     $p = proc_open([PHP_BINARY, $root . '/database/seed.php'], $desc, $pipes, $root, $env);
     fclose($pipes[0]);
@@ -364,11 +370,11 @@ try {
     $uRepliesHtml = http_client("$baseUrl/dashboard/userdash/replies.php", $cUser)['body'];
     assert_true(str_contains($uRepliesHtml, 'prioritizing sleep'), 'User receives psychologist reply in Replies page');
 
-    // Unverified psychologist CANNOT reply
+    // Unverified psychologist CANNOT reply (even with a valid CSRF token from profile page)
     login_via_http($baseUrl, $cPendP, 'dr.saurav@careconnect.com', 'Psych@123');
-    $ppPage = http_client("$baseUrl/psychologist/psychologist-posts.php", $cPendP);
+    $ppProfilePage = http_client("$baseUrl/psychologist/psychologist-profile.php", $cPendP);
     $ppTry = http_client("$baseUrl/psychologist/psychologist-posts.php", $cPendP, 'POST', [
-        '_csrf_token' => extract_csrf($ppPage['body']),
+        '_csrf_token' => extract_csrf($ppProfilePage['body']),
         'action'      => 'reply',
         'post_id'     => (int)$anonPost['id'],
         'content'     => 'Unauthorized reply attempt before verification.',
@@ -451,6 +457,171 @@ try {
     $lockedRes = attempt_login($bfEmail, 'wrong-password');
     assert_true(str_contains($lockedRes['error'], 'Too many failed login attempts'), 'Brute-force login rate limiter locks out repeated failures');
     login_clear_failures($bfEmail);
+
+    // Unauthenticated avatar access blocked (no ID enumeration)
+    $guestAvatar = http_client("$baseUrl/public/avatar.php?u=" . (int)$regUser['user_id'], $cGuest, 'GET', [], false);
+    assert_true($guestAvatar['code'] === 403, 'Guest blocked from avatar enumeration endpoint');
+
+    // Local SVG avatars (no external ui-avatars.com PII leak)
+    $av = avatar_url(['id' => 999999, 'first_name' => 'SecretPerson', 'last_name' => 'HiddenLast', 'avatar_path' => null]);
+    assert_true(str_starts_with($av, 'data:image/svg+xml;base64,') && !str_contains($av, 'ui-avatars.com'), 'Avatars generated locally as SVG (zero external PII leak)');
+
+    // Internal directory .htaccess protection exists
+    assert_true(
+        is_file($root . '/config/.htaccess') && is_file($root . '/includes/.htaccess')
+        && is_file($root . '/database/.htaccess') && is_file($root . '/tests/.htaccess'),
+        'Deny-all .htaccess files exist inside config/, includes/, database/, tests/'
+    );
+
+    // Unverified psychologist cannot see posts
+    $unvRes = register_account([
+        'first_name' => 'Unv', 'last_name' => 'Doc', 'email' => 'unv.doc@example.test',
+        'password' => 'Pass@1234', 'confirm_password' => 'Pass@1234',
+        'role' => 'psychologist', 'license_number' => 'TMP-UNV-999', 'specialization' => 'General',
+    ]);
+    assert_true($unvRes['ok'] === true, 'Registered unverified psychologist for gate test');
+    $cUnv = tempnam(sys_get_temp_dir(), 'cc_unv_');
+    login_via_http($baseUrl, $cUnv, 'unv.doc@example.test', 'Pass@1234');
+    $unvPostsHtml = http_client("$baseUrl/psychologist/psychologist-posts.php", $cUnv)['body'];
+    assert_true(!str_contains($unvPostsHtml, 'E2E Anonymous Stress Concern'), 'Unverified psychologist CANNOT read anonymous posts');
+    @unlink($cUnv);
+
+    echo "\n=== 10. v1.4.0 Features: Password Reset, Strong Policy, Notifs & Double-Booking ===\n";
+    // Weak password rejected
+    $weakRes = register_account([
+        'first_name' => 'Weak', 'last_name' => 'Pass', 'email' => 'weak@example.test',
+        'password' => 'abc123', 'confirm_password' => 'abc123', 'role' => 'user',
+    ]);
+    assert_true($weakRes['ok'] === false && str_contains($weakRes['error'], '8 characters'), 'Weak 6-char password rejected by strong policy');
+
+    // Forgot + Reset Password pages & token lifecycle
+    $fpGet = http_client("$baseUrl/public/forgot-password.php", $cGuest);
+    assert_true($fpGet['code'] === 200, 'GET /public/forgot-password.php returns 200');
+    assert_no_php_errors($fpGet['body'], '/public/forgot-password.php');
+    $fpPost = http_client("$baseUrl/public/forgot-password.php", $cGuest, 'POST', [
+        '_csrf_token' => extract_csrf($fpGet['body']),
+        'email'       => 'secret.person@example.test',
+    ]);
+    assert_true(str_contains($fpPost['body'], 'reset-password.php?token='), 'Dev mode shows expiring one-time reset link');
+    preg_match('/reset-password\.php\?token=([a-f0-9]+)/i', $fpPost['body'], $tm);
+    $resetToken = $tm[1] ?? '';
+    assert_true($resetToken !== '', 'Extracted 256-bit reset token');
+
+    $rpGet = http_client("$baseUrl/public/reset-password.php?token=$resetToken", $cGuest);
+    assert_true($rpGet['code'] === 200, 'GET /public/reset-password.php returns 200');
+    $rpPost = http_client("$baseUrl/public/reset-password.php?token=$resetToken", $cGuest, 'POST', [
+        '_csrf_token'      => extract_csrf($rpGet['body']),
+        'token'            => $resetToken,
+        'password'         => 'NewStrongPass99',
+        'confirm_password' => 'NewStrongPass99',
+    ]);
+    assert_true(str_contains($rpPost['body'], 'has been reset securely'), 'Password reset completes via single-use token');
+    // Reusing token must fail
+    $rpReuse = http_client("$baseUrl/public/reset-password.php?token=$resetToken", $cGuest);
+    assert_true(str_contains($rpReuse['body'], 'invalid, already used, or has expired'), 'Single-use reset token cannot be reused');
+
+    // Verify new password works
+    $newLoginCheck = attempt_login('secret.person@example.test', 'NewStrongPass99');
+    assert_true($newLoginCheck['ok'] === true, 'Login succeeds with newly reset password');
+
+    // Psychologist & Admin notification inbox pages
+    $pNotif = http_client("$baseUrl/psychologist/psychologist-notifications.php", $cPsych);
+    assert_true($pNotif['code'] === 200, 'GET /psychologist/psychologist-notifications.php returns 200');
+    assert_no_php_errors($pNotif['body'], '/psychologist/psychologist-notifications.php');
+
+    $aNotif = http_client("$baseUrl/admin/admin-notifications.php", $cAdmin);
+    assert_true($aNotif['code'] === 200, 'GET /admin/admin-notifications.php returns 200');
+    assert_no_php_errors($aNotif['body'], '/admin/admin-notifications.php');
+
+    // Double-booking prevention test
+    $apptDateDup = date('Y-m-d', strtotime('+3 days'));
+    $uApptPage = http_client("$baseUrl/dashboard/userdash/appointments.php", $cUser);
+    $dupBook = http_client("$baseUrl/dashboard/userdash/appointments.php", $cUser, 'POST', [
+        '_csrf_token'      => extract_csrf($uApptPage['body']),
+        'action'           => 'book',
+        'psychologist_id'  => (int)$psych1Row['id'],
+        'appointment_date' => $apptDateDup,
+        'appointment_time' => '02:00 PM',
+        'session_type'     => 'Video Consultation',
+        'reason'           => 'Duplicate slot attempt',
+    ]);
+    assert_true(str_contains($dupBook['body'], 'already booked'), 'Double-booking same doctor/date/time slot is blocked');
+
+    echo "\n=== 11. v1.5.0 Features: Pagination, Mailer, GDPR Export & Self-Delete ===\n";
+    // Pagination helper math
+    $pm = paginate_meta(25, 10);
+    assert_true($pm['total_pages'] === 3 && $pm['per_page'] === 10, 'Pagination computes 3 pages for 25 items');
+
+    // GDPR JSON export excludes password_hash
+    $gdprRes = http_client("$baseUrl/dashboard/userdash/settings.php?export=json", $cUser);
+    assert_true($gdprRes['code'] === 200 && str_contains($gdprRes['body'], '"profile"') && !str_contains($gdprRes['body'], 'password_hash'), 'GDPR JSON export succeeds and excludes password_hash');
+
+    // Mailer writes dev email safely
+    assert_true(send_app_email('devcheck@example.test', 'Test Subject', 'Hello world') === true, 'Mailer logs email cleanly in dev mode');
+
+    // Self-service account deletion removes user + unlinks uploaded file
+    $delUser = register_account([
+        'first_name' => 'SelfDel', 'last_name' => 'User', 'email' => 'selfdel@example.test',
+        'password' => 'DeleteMe99', 'confirm_password' => 'DeleteMe99', 'role' => 'user',
+    ]);
+    assert_true($delUser['ok'] === true, 'Created temp account for self-delete test');
+    $delFileName = 'document_selfdel_' . bin2hex(random_bytes(4)) . '.pdf';
+    $delFileFull = $root . '/uploads/documents/' . $delFileName;
+    file_put_contents($delFileFull, '%PDF-1.4 temp');
+    $pdo->prepare('UPDATE users SET id_document_path = ? WHERE id = ?')->execute(['uploads/documents/' . $delFileName, (int)$delUser['user_id']]);
+
+    $cDel = tempnam(sys_get_temp_dir(), 'cc_del_');
+    login_via_http($baseUrl, $cDel, 'selfdel@example.test', 'DeleteMe99');
+    $sPage = http_client("$baseUrl/dashboard/userdash/settings.php", $cDel);
+    $delPost = http_client("$baseUrl/dashboard/userdash/settings.php", $cDel, 'POST', [
+        '_csrf_token'             => extract_csrf($sPage['body']),
+        'action'                  => 'delete_account',
+        'confirm_delete_password' => 'DeleteMe99',
+    ]);
+    assert_true(str_contains($delPost['body'], 'permanently deleted'), 'Self-service account deletion completes cleanly');
+    assert_true((int)$pdo->query("SELECT COUNT(*) FROM users WHERE email='selfdel@example.test'")->fetchColumn() === 0, 'Deleted user removed from DB');
+    assert_true(!file_exists($delFileFull), 'Deleted user uploaded ID document unlinked from disk');
+    @unlink($cDel);
+
+    echo "\n=== 12. v1.6.0 Feature: In-App Private Anonymous Session Chat ===\n";
+    $chatApptId = (int)$bookedAppt['id'];
+    // User sends private message in confirmed anonymous appointment
+    $uChatPage = http_client("$baseUrl/dashboard/userdash/session-chat.php?id=$chatApptId", $cUser);
+    assert_true($uChatPage['code'] === 200, 'GET /dashboard/userdash/session-chat.php returns 200');
+    assert_no_php_errors($uChatPage['body'], 'user session-chat.php');
+    $uChatSend = http_client("$baseUrl/dashboard/userdash/session-chat.php?id=$chatApptId", $cUser, 'POST', [
+        '_csrf_token' => extract_csrf($uChatPage['body']),
+        'message'     => 'Hello Doctor, sharing privately inside CareConnect chat.',
+    ]);
+    assert_true(str_contains($uChatSend['body'], 'sharing privately inside CareConnect chat'), 'User sent message in private session chat');
+
+    // Psychologist sees message with STRICT ANONYMITY (no PII leak!)
+    $pChatPage = http_client("$baseUrl/psychologist/session-chat.php?id=$chatApptId", $cPsych);
+    assert_true($pChatPage['code'] === 200 && str_contains($pChatPage['body'], 'sharing privately inside CareConnect chat'), 'Psychologist reads message in session chat');
+    assert_true(str_contains($pChatPage['body'], 'Anonymous Client') && !str_contains($pChatPage['body'], 'SecretPerson') && !str_contains($pChatPage['body'], 'secret.person@example.test'), 'ANONYMITY CHECK: Session chat hides client PII from psychologist');
+    assert_no_php_errors($pChatPage['body'], 'psychologist session-chat.php');
+
+    // Psychologist replies inside chat
+    $pChatSend = http_client("$baseUrl/psychologist/session-chat.php?id=$chatApptId", $cPsych, 'POST', [
+        '_csrf_token' => extract_csrf($pChatPage['body']),
+        'message'     => 'Welcome, you are completely safe here. Take your time.',
+    ]);
+    assert_true(str_contains($pChatSend['body'], 'completely safe here'), 'Psychologist replied in private session chat');
+
+    // IDOR check: Another verified user (nirdesh) CANNOT read secret user's session chat!
+    $cOtherUser = tempnam(sys_get_temp_dir(), 'cc_ou_');
+    login_via_http($baseUrl, $cOtherUser, 'nirdesh@careconnect.com', 'User@123');
+    $idorChat = http_client("$baseUrl/dashboard/userdash/session-chat.php?id=$chatApptId", $cOtherUser);
+    assert_true(!str_contains($idorChat['body'], 'sharing privately inside CareConnect chat'), 'IDOR CHECK: Other user blocked from reading private session chat');
+
+    // v1.7.0 Live JSON polling endpoints + IDOR + anonymity
+    $uPoll = http_client("$baseUrl/dashboard/userdash/session-chat-poll.php?id=$chatApptId&after=0", $cUser);
+    assert_true($uPoll['code'] === 200 && str_contains($uPoll['body'], 'completely safe here'), 'User JSON polling returns session messages');
+    $pPoll = http_client("$baseUrl/psychologist/session-chat-poll.php?id=$chatApptId&after=0", $cPsych);
+    assert_true($pPoll['code'] === 200 && str_contains($pPoll['body'], 'sharing privately inside CareConnect chat') && !str_contains($pPoll['body'], 'SecretPerson') && !str_contains($pPoll['body'], 'sender_id'), 'Psychologist JSON polling preserves strict anonymity', 'code=' . $pPoll['code'] . ' body=' . substr($pPoll['body'], 0, 200));
+    $idorPoll = http_client("$baseUrl/dashboard/userdash/session-chat-poll.php?id=$chatApptId&after=0", $cOtherUser);
+    assert_true($idorPoll['code'] === 404, 'IDOR CHECK: Other user blocked from JSON polling endpoint');
+    @unlink($cOtherUser);
 
 } finally {
     proc_terminate($proc);
