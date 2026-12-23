@@ -1,18 +1,24 @@
-        <footer class="main-footer">
-            <div class="footer-content">
-                <div class="footer-brand">
+    </main>
+
+    <footer class="main-footer cc-footer cc-footer-psych">
+        <div class="footer-content">
+            <div class="footer-left">
+                <a href="<?= e(url('psychologist/psychologist-dashboard.php')) ?>" class="footer-brand">
                     <img src="<?= e(asset('image/logo.png')) ?>" alt="CareConnect">
                     <span>CareConnect</span>
-                </div>
-                <p>&copy; <?= date('Y') ?> CareConnect. Psychologist Portal.</p>
-                <div class="footer-links">
-                    <a href="<?= e(url('public/privacy.php')) ?>">Privacy</a>
-                    <a href="<?= e(url('public/terms.php')) ?>">Terms</a>
-                    <a href="<?= e(url('public/contact.php')) ?>">Contact</a>
-                </div>
+                </a>
+                <span class="footer-role-tag">Doctor</span>
+                <span class="footer-sep" aria-hidden="true"></span>
+                <p>&copy; <?= date('Y') ?> CareConnect &middot; Powered by <a href="https://aarambhacoretechnology.com/" target="_blank" rel="noopener noreferrer" class="footer-powered-link">Aarambha Core Technology</a></p>
             </div>
-        </footer>
-    </main>
+            <nav class="footer-links" aria-label="Footer links">
+                <a href="<?= e(url('public/privacy.php')) ?>">Privacy</a>
+                <a href="<?= e(url('public/terms.php')) ?>">Terms</a>
+                <a href="<?= e(url('public/contact.php')) ?>">Contact</a>
+                <a href="<?= e(url('psychologist/psychologist-settings.php')) ?>">Settings</a>
+            </nav>
+        </div>
+    </footer>
 
     <!-- Mobile Bottom Navigation -->
     <nav class="cc-mobile-bottom-nav" aria-label="Mobile navigation">

@@ -13,7 +13,12 @@ if (is_post()) {
     require_csrf();
     $emailValue = strtolower(trim($_POST['email'] ?? ''));
 
-    if (!filter_var($emailValue, FILTER_VALIDATE_EMAIL)) {
+    $rlIp = cc_rate_limit_hit('forgot_ip', client_ip(), RATE_LIMIT_FORGOT_MAX, 900);
+    $rlEm = $emailValue !== '' ? cc_rate_limit_hit('forgot_email', $emailValue, 3, 900) : ['allowed' => true, 'retry_after' => 0];
+    if (!$rlIp['allowed'] || !$rlEm['allowed']) {
+        cc_send_429(max($rlIp['retry_after'], $rlEm['retry_after']));
+        flash('error', 'Too many password reset requests. Please wait a few minutes and try again.');
+    } elseif (!filter_var($emailValue, FILTER_VALIDATE_EMAIL)) {
         flash('error', 'Please enter a valid email address.');
     } else {
         $pdo = db();

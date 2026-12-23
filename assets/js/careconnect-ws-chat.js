@@ -137,7 +137,6 @@
         .then(function (data) {
           if (!data || !data.ok) return;
           if (Array.isArray(data.messages)) data.messages.forEach(appendMessage);
-          if (data.status === 'completed') lockCompleted();
         })
         .catch(function () {})
         .finally(function () { pollInFlight = false; });

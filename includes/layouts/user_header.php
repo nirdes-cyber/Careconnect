@@ -8,6 +8,7 @@ $pageTitle = $pageTitle ?? 'Dashboard';
 $activeNav = $activeNav ?? 'dashboard';
 $extraCss = $extraCss ?? [];
 $unreadCount = unread_notification_count((int)$user['id']);
+$unreadChatCount = unread_chat_message_count((int)$user['id'], 'user');
 $avatar = avatar_url($user, 96);
 ?>
 <!DOCTYPE html>
@@ -27,7 +28,7 @@ $avatar = avatar_url($user, 96);
         <link rel="stylesheet" href="<?= e(asset($css)) ?>">
     <?php endforeach; ?>
     <link rel="stylesheet" href="<?= e(asset('css/careconnect-app.css')) ?>?v=3.0">
-    <link rel="stylesheet" href="<?= e(asset('css/careconnect-ui-v2.css')) ?>?v=3.1">
+    <link rel="stylesheet" href="<?= e(asset('css/careconnect-ui-v2.css')) ?>?v=4.3.1">
     <link rel="icon" href="<?= e(asset('image/logo.png')) ?>" type="image/png">
 </head>
 <body class="has-sidebar">
@@ -60,8 +61,18 @@ $avatar = avatar_url($user, 96);
             <a href="<?= e(url('dashboard/userdash/replies.php')) ?>" class="cc-sb-link <?= $activeNav === 'replies' ? 'active' : '' ?>" data-tooltip="Replies">
                 <i class="bi bi-chat-left-heart"></i><span class="cc-sb-label">Replies</span>
             </a>
+            <a href="<?= e(url('dashboard/userdash/messages.php')) ?>" class="cc-sb-link <?= $activeNav === 'messages' ? 'active' : '' ?>" data-tooltip="Messages">
+                <i class="bi bi-chat-dots-fill"></i><span class="cc-sb-label">Messages</span>
+                <?php if ($unreadChatCount > 0): ?><span class="cc-sb-badge"><?= $unreadChatCount ?></span><?php endif; ?>
+            </a>
             <a href="<?= e(url('dashboard/userdash/appointments.php')) ?>" class="cc-sb-link <?= $activeNav === 'appointments' ? 'active' : '' ?>" data-tooltip="Appointments">
                 <i class="bi bi-calendar2-check"></i><span class="cc-sb-label">Appointments</span>
+            </a>
+            <a href="<?= e(url('dashboard/userdash/reports.php')) ?>" class="cc-sb-link <?= $activeNav === 'reports' ? 'active' : '' ?>" data-tooltip="My Reports">
+                <i class="bi bi-file-earmark-medical-fill"></i><span class="cc-sb-label">My Reports</span>
+            </a>
+            <a href="<?= e(url('dashboard/userdash/payments.php')) ?>" class="cc-sb-link <?= $activeNav === 'payments' ? 'active' : '' ?>" data-tooltip="Payments">
+                <i class="bi bi-wallet2"></i><span class="cc-sb-label">Payments</span>
             </a>
             <a href="<?= e(url('dashboard/userdash/notifications.php')) ?>" class="cc-sb-link <?= $activeNav === 'notifications' ? 'active' : '' ?>" data-tooltip="Notifications">
                 <i class="bi bi-bell-fill"></i><span class="cc-sb-label">Notifications</span>

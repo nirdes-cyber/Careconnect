@@ -15,6 +15,9 @@ if (is_post()) {
         flash('success', 'Welcome back, ' . $res['user']['first_name'] . '!');
         redirect_by_role($res['user']);
     } else {
+        if (str_contains((string)$res['error'], 'Too many failed')) {
+            cc_send_429(LOGIN_LOCKOUT_SECONDS);
+        }
         flash('error', $res['error']);
     }
 }

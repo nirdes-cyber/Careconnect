@@ -78,7 +78,9 @@ require __DIR__ . '/../includes/layouts/psych_header.php';
         <!-- Quick Clinical Pills -->
         <div class="cc-quick-pill-bar">
             <a href="<?= e(url('psychologist/psychologist-posts.php?status=new')) ?>" class="cc-quick-pill teal"><i class="bi bi-envelope-paper"></i> New Cases (<?= $newPosts ?>)</a>
-            <a href="<?= e(url('psychologist/psychologist-appointments.php')) ?>" class="cc-quick-pill teal"><i class="bi bi-chat-dots"></i> Live Sessions (<?= $upcomingAppts ?>)</a>
+            <a href="<?= e(url('psychologist/messages.php')) ?>" class="cc-quick-pill teal"><i class="bi bi-chat-dots-fill"></i> Messages</a>
+            <a href="<?= e(url('psychologist/reports.php')) ?>" class="cc-quick-pill teal"><i class="bi bi-file-earmark-medical"></i> Patient Reports</a>
+            <a href="<?= e(url('psychologist/psychologist-appointments.php')) ?>" class="cc-quick-pill teal"><i class="bi bi-calendar2-check"></i> Sessions (<?= $upcomingAppts ?>)</a>
             <a href="<?= e(url('psychologist/psychologist-replies.php')) ?>" class="cc-quick-pill teal"><i class="bi bi-reply-all"></i> My Replies (<?= $myRepliesCount ?>)</a>
             <a href="<?= e(url('psychologist/psychologist-profile.php')) ?>" class="cc-quick-pill teal"><i class="bi bi-person-badge"></i> Credentials</a>
         </div>

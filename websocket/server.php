@@ -192,7 +192,7 @@ function ws_db_verify_access(array $auth): ?array
         return null;
     }
 
-    if (!$appt || $appt['status'] !== 'confirmed') {
+    if (!$appt || !in_array($appt['status'], ['confirmed', 'completed'], true)) {
         return null;
     }
     if (($appt['actor_status'] ?? '') !== 'active') {
@@ -534,6 +534,14 @@ while (true) {
                     continue;
                 }
 
+                // Auto-block & reject links, emails, and phone/contact numbers
+                $privacy = cc_check_message_privacy($text);
+                if (!$privacy['allowed']) {
+                    cc_log_message_violation((int)$auth['appt_id'], $auth['role'], $actorUid, $privacy['types']);
+                    ws_send_json($sock, ['type' => 'error', 'error' => $privacy['reason']]);
+                    continue;
+                }
+
                 // Re-verify appointment & user status live before persisting
                 $freshAppt = ws_db_verify_access($auth);
                 if (!$freshAppt) {
@@ -550,15 +558,7 @@ while (true) {
                     $newId = (int)$pdo->lastInsertId();
                     $userMsgRate[$actorUid][] = $now;
 
-                    // Create in-app notification for recipient
-                    $recipientId = $auth['role'] === 'user' ? (int)$freshAppt['psychologist_id'] : (int)$freshAppt['user_id'];
-                    $notifLink = $auth['role'] === 'user'
-                        ? 'psychologist/session-chat.php?id=' . (int)$auth['appt_id']
-                        : 'dashboard/userdash/session-chat.php?id=' . (int)$auth['appt_id'];
-                    $notifBody = $auth['role'] === 'user'
-                        ? 'New private message received for session [' . $freshAppt['booking_code'] . '].'
-                        : 'Your psychologist sent a private message in session [' . $freshAppt['booking_code'] . '].';
-                    create_notification($recipientId, 'appointment', 'New Session Message', $notifBody, $notifLink);
+                    // Chat unread counts appear directly inside the Messages sidebar badge (not Notifications bell)
 
                     // STRICT ANONYMITY: NEVER include sender_id, email, phone, or client name
                     ws_broadcast_room($clients, (int)$auth['appt_id'], [

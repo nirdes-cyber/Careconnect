@@ -17,9 +17,20 @@ if (is_post()) {
     }
 
     if ($action === 'verify') {
+        $wasAlreadyVerified = ($psych['verification_status'] === 'verified');
         $pdo->prepare("UPDATE users SET verification_status = 'verified', status = 'active', verified_at = ?, verified_by = ?, updated_at = ? WHERE id = ?")
             ->execute([sql_now(), (int)$admin['id'], sql_now(), $pid]);
         create_notification($pid, 'verification', 'Credentials Verified!', 'Your psychologist account is approved! You can now respond to anonymous posts and accept appointments.', 'psychologist/psychologist-posts.php');
+        if (!$wasAlreadyVerified) {
+            $docName = trim($psych['first_name'] . ' ' . $psych['last_name']);
+            $specText = trim((string)($psych['specialization'] ?? '')) ?: 'Mental Health Support';
+            notify_active_users(
+                'system',
+                'New Verified Doctor Available!',
+                $docName . ' (' . $specText . ') has been verified by Admin and is now available for anonymous counseling sessions.',
+                'dashboard/userdash/appointments.php'
+            );
+        }
         log_audit((int)$admin['id'], 'verify_psychologist', 'user', $pid, 'Verified ' . $psych['license_number']);
         flash('success', $psych['first_name'] . ' ' . $psych['last_name'] . ' is now verified & active!');
     } elseif ($action === 'suspend') {

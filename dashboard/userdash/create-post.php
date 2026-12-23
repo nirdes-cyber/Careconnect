@@ -42,17 +42,13 @@ if (is_post()) {
         $stmt->execute([$anonCode, $uid, $title, $category, $content, $isAnon]);
         $postId = (int)$pdo->lastInsertId();
 
-        // Notify verified psychologists (WITHOUT leaking user identity!)
-        $psychs = $pdo->query("SELECT id FROM users WHERE role = 'psychologist' AND status = 'active' AND verification_status = 'verified'")->fetchAll();
-        foreach ($psychs as $ps) {
-            create_notification(
-                (int)$ps['id'],
-                'system',
-                'New ' . ($isAnon ? 'Anonymous' : 'Public') . ' Post',
-                'A new post [' . $anonCode . '] was submitted under ' . $category . '.',
-                'psychologist/psychologist-posts.php'
-            );
-        }
+        // Notify ONLY verified psychologists (WITHOUT leaking user identity!)
+        notify_verified_psychologists(
+            'system',
+            'New ' . ($isAnon ? 'Anonymous' : 'Public') . ' Post',
+            'A new post [' . $anonCode . '] under ' . $category . ' is waiting for your reply.',
+            'psychologist/psychologist-posts.php?status=new'
+        );
 
         log_audit($uid, 'create_post', 'post', $postId, 'Created ' . ($isAnon ? 'anonymous' : 'public') . ' post ' . $anonCode);
         flash('success', 'Your post has been published safely with code ' . $anonCode . '.');

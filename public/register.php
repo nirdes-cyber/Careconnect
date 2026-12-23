@@ -23,20 +23,31 @@ if (is_post()) {
     foreach (array_keys($old) as $k) {
         $old[$k] = trim($_POST[$k] ?? '');
     }
-    $docFile = $_FILES['id_document'] ?? null;
-    $res = register_account($_POST, $docFile);
-    if ($res['ok']) {
-        $loginRes = attempt_login($_POST['email'] ?? '', $_POST['password'] ?? '');
-        if ($loginRes['ok']) {
-            flash('success', $res['role'] === 'psychologist'
-                ? 'Account created! Your credentials have been sent for admin verification.'
-                : 'Welcome to CareConnect! Your account has been created successfully.');
-            redirect_by_role($loginRes['user']);
-        }
-        flash('success', 'Account created! Please log in.');
-        redirect('public/login.php');
+    if (honeypot_triggered()) {
+        app_log('warning', 'Bot honeypot triggered on register.php');
+        flash('error', 'Request could not be processed.');
     } else {
-        flash('error', $res['error']);
+        $rl = cc_rate_limit_hit('register_ip', client_ip(), RATE_LIMIT_REGISTER_MAX, 900);
+        if (!$rl['allowed']) {
+            cc_send_429($rl['retry_after']);
+            flash('error', 'Too many registration attempts from this IP. Please wait before trying again.');
+        } else {
+            $docFile = $_FILES['id_document'] ?? null;
+            $res = register_account($_POST, $docFile);
+            if ($res['ok']) {
+                $loginRes = attempt_login($_POST['email'] ?? '', $_POST['password'] ?? '');
+                if ($loginRes['ok']) {
+                    flash('success', $res['role'] === 'psychologist'
+                        ? 'Account created! Your credentials have been sent for admin verification.'
+                        : 'Welcome to CareConnect! Your account has been created successfully.');
+                    redirect_by_role($loginRes['user']);
+                }
+                flash('success', 'Account created! Please log in.');
+                redirect('public/login.php');
+            } else {
+                flash('error', $res['error']);
+            }
+        }
     }
 }
 
@@ -95,6 +106,7 @@ require __DIR__ . '/../includes/layouts/public_header.php';
 
         <form class="auth-form" method="POST" action="<?= e(url('public/register.php')) ?>" enctype="multipart/form-data">
           <?= csrf_field() ?>
+          <?= honeypot_field() ?>
 
           <div class="input-row">
             <div class="input-group">

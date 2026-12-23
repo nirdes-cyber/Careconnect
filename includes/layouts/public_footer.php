@@ -49,7 +49,7 @@ $supportPhone = get_setting('support_phone', '+977-9800000000');
     </div>
 
     <div class="footer__bottom">
-      <p>&copy; <span id="year"><?= date('Y') ?></span> CareConnect. All Rights Reserved.</p>
+      <p>&copy; <span id="year"><?= date('Y') ?></span> CareConnect &middot; Powered by <a href="https://aarambhacoretechnology.com/" target="_blank" rel="noopener noreferrer" style="color:#a5b4fc;font-weight:700;text-decoration:none;">Aarambha Core Technology</a>. All Rights Reserved.</p>
       <div>
         <a href="<?= e(url('public/privacy.php')) ?>">Privacy Policy</a>
         <span>|</span>

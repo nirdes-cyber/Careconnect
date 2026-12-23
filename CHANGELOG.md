@@ -4,6 +4,57 @@ All notable changes to **CareConnect: Anonymous Mental Health Support and Counse
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [4.3.1] — 2026-12-23
+
+### Changed
+- **Clickable Company Branding Link:** Linked **`Aarambha Core Technology`** to `https://aarambhacoretechnology.com/` (`target="_blank" rel="noopener noreferrer"`) across all 4 footers (`user_footer.php`, `psych_footer.php`, `admin_footer.php`, `public_footer.php`) with crisp `.footer-powered-link` hover styling (`careconnect-ui-v2.css?v=4.3.1`).
+- **Documentation Sync:** Updated `PROJECT_UPDATE_REPORT.md` to `v4.3.1` with fixed sticky footer, company branding link, and `79 PHP files — Errors: 0` verification status.
+
+## [4.3.0] — 2026-12-23
+
+### Changed
+- **Fixed Sticky Footer & Aarambha Core Technology Branding (`?v=4.3`):** Upgraded dashboard footers (`user_footer.php`, `psych_footer.php`, `admin_footer.php`, `careconnect-ui-v2.css`) to a slim **`position: fixed; bottom: 0`** bar (always visible when scrolling up or down, synchronized cleanly with `Ctrl + B` sidebar collapse `260px` ↔ `76px`, with safe `padding-bottom` on `<main>` so content is never obscured; cleanly non-overlapping above the mobile bottom tab bar on `<= 768px`).
+- Added **`CareConnect · Powered by Aarambha Core Technology`** attribution to all 3 dashboard footers and the public site footer (`public_footer.php`).
+
+## [4.2.0] — 2026-12-23
+
+### Security & Documentation
+- **Atomic Sliding-Window Rate Limiter (`includes/rate_limit.php`):** Applied `flock(LOCK_EX)` rate limiting with `HTTP 429 Too Many Requests` + `Retry-After` headers across `public/login.php` (lockout response), `public/forgot-password.php` (per-IP & per-email), `public/register.php` (per-IP), and `public/contact.php` (per-IP). All thresholds configurable via `.env`.
+- **Anti-Bot Honeypots & Proxy-Safe IP Resolution (`includes/helpers.php`):** Added `honeypot_field()` / `honeypot_triggered()` on Register and Contact forms and `TRUSTED_PROXIES`-guarded `X-Forwarded-For` handling in `client_ip()`.
+- **Expanded Security Headers (`includes/bootstrap.php`):** Added `X-Permitted-Cross-Domain-Policies: none`, `Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Resource-Policy: same-origin`, and non-breaking `Content-Security-Policy-Report-Only`.
+- Added PDF-ready documentation report: **`PROJECT_UPDATE_REPORT.md`** summarizing `v1.0.0` → `v4.2.0`.
+
+## [4.1.0] — 2026-12-23
+
+### Changed
+- **Smart Notification Routing (Zero Noise):**
+  - Removed chat message alerts from the `Notifications` bell/page (`dashboard/userdash/session-chat.php`, `psychologist/session-chat.php`, `websocket/server.php`); unread chat messages now appear strictly inside the **`Messages`** sidebar badge and thread inbox.
+  - Added `notify_verified_psychologists()` and `notify_active_users()` helpers in `includes/notifications.php`.
+  - New anonymous user posts notify **only verified doctors** with a direct link to `psychologist/psychologist-posts.php?status=new` (so doctors can reply right away, zero PII leaked).
+  - When Admin verifies a new psychologist (transition to `verified` only — never on unverified registration and never duplicated on re-verify), all active users receive a **`New Verified Doctor Available!`** notification linking to `dashboard/userdash/appointments.php` (`admin/admin-psychologists.php`, `admin/admin-view-psychologist.php`).
+
+## [4.0.0] — 2026-12-23
+
+### Added
+- **Dedicated Sidebar `Messages` Inbox & Ongoing Post-Session Chat:** Added `dashboard/userdash/messages.php` and `psychologist/messages.php` directly inside the left sidebar with live unread message badges. Messaging now stays open even after a session is marked `completed` (both HTTP & WebSocket). Added sender-only message delete button.
+- **Anti-Leak Privacy Guard (`includes/message_guard.php`):** Blocks & auto-deletes any message containing URLs/links/social handles, email addresses, or phone/contact numbers (including spaced/dashed `+977` and Devanagari numerals `०-९`) across both HTTP POST and real-time WebSocket chat, logging anonymized counts to `message_violations`.
+- **Patient Clinical Reports, Doctor Auto-Report Generator & Consent Sharing:** Added `patient_reports` & `report_shares` tables, `dashboard/userdash/reports.php` (view reports, add personal health notes, share anonymously with another verified doctor, 1-click revoke), `psychologist/reports.php` (1-click auto-report draft from session + 7-day mood snapshot, authored reports, `Shared With Me` inbox), and `public/print-report.php` (RBAC/IDOR-safe printable PDF view).
+- **Payment Integration-Ready Foundation (`includes/payments.php`):** Added `payment_transactions` table, `.env.example` gateway placeholders (`eSewa`, `Khalti`, `Stripe`), `dashboard/userdash/payments.php`, and `psychologist/earnings.php`.
+- Added automated test suite `tests/test_v4_features.php`.
+
+## [3.3.0] — 2026-12-23
+
+### Changed
+- **Sticky-Bottom Color-Graded Full-Width Dashboard Footer (`?v=3.3`):** Moved `<footer class="main-footer cc-footer">` cleanly outside `<main>` across User, Psychologist, and Admin portals and upgraded `body.has-sidebar` to a full-height flex column (`min-height: 100dvh; main { flex: 1 0 auto }`) so the footer stays permanently anchored to the bottom edge (never floating mid-page on short views).
+  - Full-width edge-to-edge bar smoothly aligned to sidebar expand/collapse (`260px` ↔ `76px` on `Ctrl + B`).
+  - Role-specific subtle color grading + `2px` top gradient accent bar (Member indigo-mint, Doctor teal-indigo, Admin slate-indigo) with crisp Light & Dark mode pill links and role tags.
+  - Full mobile responsiveness (`<= 768px`) with safe clearance above the floating bottom tab bar.
+
+## [3.2.0] — 2026-12-23
+
+### Changed
+- **Unified Clean Flat Dashboard Footers:** Replaced legacy unaligned footer styling across **User**, **Psychologist**, and **Admin** portals (`includes/layouts/*_footer.php`, `assets/css/careconnect-ui-v2.css?v=3.2`) with a sleek flat rounded footer bar matching the `v3.1` dashboard aesthetic (26px logo, divider, portal copyright, pill-hover links, `Helpline 1166` / `Health` quick links, full dark-mode support, and clean centered mobile stacking above the bottom nav bar).
+
 ## [3.1.0] — 2026-12-23
 
 ### Security & Hardening

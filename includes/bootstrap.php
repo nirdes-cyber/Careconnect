@@ -42,6 +42,10 @@ if (PHP_SAPI !== 'cli' && !headers_sent()) {
     header('X-Frame-Options: SAMEORIGIN');
     header('Referrer-Policy: strict-origin-when-cross-origin');
     header('Permissions-Policy: geolocation=(), microphone=(), camera=()');
+    header('X-Permitted-Cross-Domain-Policies: none');
+    header('Cross-Origin-Opener-Policy: same-origin');
+    header('Cross-Origin-Resource-Policy: same-origin');
+    header("Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data:; connect-src 'self' ws: wss:;");
     if (SESSION_SECURE_COOKIE || (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')) {
         header('Strict-Transport-Security: max-age=31536000; includeSubDomains');
     }
@@ -79,7 +83,10 @@ if (session_status() === PHP_SESSION_NONE && PHP_SAPI !== 'cli') {
 }
 
 require_once __DIR__ . '/helpers.php';
+require_once __DIR__ . '/rate_limit.php';
 require_once __DIR__ . '/ws_token.php';
+require_once __DIR__ . '/message_guard.php';
+require_once __DIR__ . '/payments.php';
 require_once __DIR__ . '/mailer.php';
 require_once __DIR__ . '/uploads.php';
 require_once __DIR__ . '/notifications.php';

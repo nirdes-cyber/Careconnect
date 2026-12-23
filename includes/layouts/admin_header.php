@@ -25,7 +25,7 @@ $adminUnreadNotifs = unread_notification_count((int)$user['id']);
         <link rel="stylesheet" href="<?= e(asset($css)) ?>">
     <?php endforeach; ?>
     <link rel="stylesheet" href="<?= e(asset('css/careconnect-app.css')) ?>?v=3.0">
-    <link rel="stylesheet" href="<?= e(asset('css/careconnect-ui-v2.css')) ?>?v=3.1">
+    <link rel="stylesheet" href="<?= e(asset('css/careconnect-ui-v2.css')) ?>?v=4.3.1">
     <link rel="icon" href="<?= e(asset('image/logo.png')) ?>" type="image/png">
 </head>
 <body class="has-sidebar">

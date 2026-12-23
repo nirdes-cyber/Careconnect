@@ -118,6 +118,10 @@ define('SESSION_SAMESITE', in_array(cc_env('SESSION_SAMESITE', 'Lax'), ['Lax', '
 define('SESSION_IDLE_TIMEOUT', max(300, (int)cc_env('SESSION_IDLE_TIMEOUT', '3600')));
 define('LOGIN_MAX_ATTEMPTS', max(3, (int)cc_env('LOGIN_MAX_ATTEMPTS', '5')));
 define('LOGIN_LOCKOUT_SECONDS', max(60, (int)cc_env('LOGIN_LOCKOUT_SECONDS', '900')));
+define('RATE_LIMIT_REGISTER_MAX', max(5, (int)cc_env('RATE_LIMIT_REGISTER_MAX', '12')));
+define('RATE_LIMIT_FORGOT_MAX', max(3, (int)cc_env('RATE_LIMIT_FORGOT_MAX', '5')));
+define('RATE_LIMIT_CONTACT_MAX', max(3, (int)cc_env('RATE_LIMIT_CONTACT_MAX', '6')));
+define('TRUSTED_PROXIES', array_values(array_filter(array_map('trim', explode(',', cc_env('TRUSTED_PROXIES', ''))))));
 
 // Real-Time WebSocket Messaging (server-side secret NEVER exposed to browser; strict key separation)
 define('WS_ENABLED', filter_var(cc_env('WS_ENABLED', 'true'), FILTER_VALIDATE_BOOLEAN));

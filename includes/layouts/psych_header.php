@@ -9,6 +9,7 @@ $newPostsBadge = ($user['verification_status'] === 'verified')
     ? (int)db()->query("SELECT COUNT(*) FROM posts WHERE status = 'new'")->fetchColumn()
     : 0;
 $unreadCount = unread_notification_count((int)$user['id']);
+$unreadChatCount = unread_chat_message_count((int)$user['id'], 'psychologist');
 $pendingApptBadge = 0;
 $stmtPa = db()->prepare("SELECT COUNT(*) FROM appointments WHERE psychologist_id = ? AND status = 'pending'");
 $stmtPa->execute([(int)$user['id']]);
@@ -30,7 +31,7 @@ $pendingApptBadge = (int)$stmtPa->fetchColumn();
         <link rel="stylesheet" href="<?= e(asset($css)) ?>">
     <?php endforeach; ?>
     <link rel="stylesheet" href="<?= e(asset('css/careconnect-app.css')) ?>?v=3.0">
-    <link rel="stylesheet" href="<?= e(asset('css/careconnect-ui-v2.css')) ?>?v=3.1">
+    <link rel="stylesheet" href="<?= e(asset('css/careconnect-ui-v2.css')) ?>?v=4.3.1">
     <link rel="icon" href="<?= e(asset('image/logo.png')) ?>" type="image/png">
 </head>
 <body class="has-sidebar">
@@ -61,9 +62,19 @@ $pendingApptBadge = (int)$stmtPa->fetchColumn();
             <a href="<?= e(url('psychologist/psychologist-replies.php')) ?>" class="cc-sb-link <?= $activeNav === 'replies' ? 'active' : '' ?>" data-tooltip="My Replies">
                 <i class="bi bi-chat-left-heart-fill"></i><span class="cc-sb-label">My Replies</span>
             </a>
+            <a href="<?= e(url('psychologist/messages.php')) ?>" class="cc-sb-link <?= $activeNav === 'messages' ? 'active' : '' ?>" data-tooltip="Messages">
+                <i class="bi bi-chat-dots-fill"></i><span class="cc-sb-label">Messages</span>
+                <?php if ($unreadChatCount > 0): ?><span class="cc-sb-badge"><?= $unreadChatCount ?></span><?php endif; ?>
+            </a>
             <a href="<?= e(url('psychologist/psychologist-appointments.php')) ?>" class="cc-sb-link <?= $activeNav === 'appointments' ? 'active' : '' ?>" data-tooltip="Appointments">
                 <i class="bi bi-calendar2-check-fill"></i><span class="cc-sb-label">Appointments</span>
                 <?php if ($pendingApptBadge > 0): ?><span class="cc-sb-badge warn"><?= $pendingApptBadge ?></span><?php endif; ?>
+            </a>
+            <a href="<?= e(url('psychologist/reports.php')) ?>" class="cc-sb-link <?= $activeNav === 'reports' ? 'active' : '' ?>" data-tooltip="Patient Reports">
+                <i class="bi bi-file-earmark-medical-fill"></i><span class="cc-sb-label">Patient Reports</span>
+            </a>
+            <a href="<?= e(url('psychologist/earnings.php')) ?>" class="cc-sb-link <?= $activeNav === 'earnings' ? 'active' : '' ?>" data-tooltip="Earnings">
+                <i class="bi bi-cash-stack"></i><span class="cc-sb-label">Earnings</span>
             </a>
             <a href="<?= e(url('psychologist/psychologist-notifications.php')) ?>" class="cc-sb-link <?= $activeNav === 'notifications' ? 'active' : '' ?>" data-tooltip="Notifications">
                 <i class="bi bi-bell-fill"></i><span class="cc-sb-label">Notifications</span>

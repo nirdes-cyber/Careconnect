@@ -179,3 +179,70 @@ CREATE TABLE IF NOT EXISTS session_messages (
   FOREIGN KEY (appointment_id) REFERENCES appointments(id) ON DELETE CASCADE,
   FOREIGN KEY (sender_id) REFERENCES users(id) ON DELETE CASCADE
 );
+
+CREATE TABLE IF NOT EXISTS patient_reports (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  report_code TEXT NOT NULL UNIQUE,
+  appointment_id INTEGER DEFAULT NULL,
+  patient_id INTEGER NOT NULL,
+  doctor_id INTEGER DEFAULT NULL,
+  title TEXT NOT NULL,
+  severity_level TEXT NOT NULL DEFAULT 'Low' CHECK (severity_level IN ('Low','Moderate','High')),
+  symptoms_notes TEXT DEFAULT NULL,
+  diagnosis_summary TEXT NOT NULL,
+  recommendations TEXT DEFAULT NULL,
+  follow_up_plan TEXT DEFAULT NULL,
+  mood_snapshot TEXT DEFAULT NULL,
+  auto_generated INTEGER NOT NULL DEFAULT 0,
+  source_type TEXT NOT NULL DEFAULT 'doctor_report' CHECK (source_type IN ('doctor_report','patient_note')),
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+  FOREIGN KEY (appointment_id) REFERENCES appointments(id) ON DELETE SET NULL,
+  FOREIGN KEY (patient_id) REFERENCES users(id) ON DELETE CASCADE,
+  FOREIGN KEY (doctor_id) REFERENCES users(id) ON DELETE SET NULL
+);
+
+CREATE TABLE IF NOT EXISTS report_shares (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  report_id INTEGER NOT NULL,
+  shared_by_patient_id INTEGER NOT NULL,
+  target_doctor_id INTEGER NOT NULL,
+  is_anonymous INTEGER NOT NULL DEFAULT 1,
+  consent_note TEXT DEFAULT NULL,
+  status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','revoked')),
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (report_id, target_doctor_id),
+  FOREIGN KEY (report_id) REFERENCES patient_reports(id) ON DELETE CASCADE,
+  FOREIGN KEY (shared_by_patient_id) REFERENCES users(id) ON DELETE CASCADE,
+  FOREIGN KEY (target_doctor_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS payment_transactions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  tx_code TEXT NOT NULL UNIQUE,
+  user_id INTEGER NOT NULL,
+  appointment_id INTEGER DEFAULT NULL,
+  psychologist_id INTEGER DEFAULT NULL,
+  amount REAL NOT NULL DEFAULT 0.00,
+  currency TEXT NOT NULL DEFAULT 'NPR',
+  gateway TEXT NOT NULL DEFAULT 'pending_setup' CHECK (gateway IN ('pending_setup','esewa','khalti','stripe','manual')),
+  gateway_ref TEXT DEFAULT NULL,
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','paid','failed','refunded')),
+  paid_at TEXT DEFAULT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  FOREIGN KEY (appointment_id) REFERENCES appointments(id) ON DELETE SET NULL,
+  FOREIGN KEY (psychologist_id) REFERENCES users(id) ON DELETE SET NULL
+);
+
+CREATE TABLE IF NOT EXISTS message_violations (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  appointment_id INTEGER DEFAULT NULL,
+  sender_role TEXT NOT NULL CHECK (sender_role IN ('user','psychologist')),
+  sender_id INTEGER NOT NULL,
+  violation_types TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  FOREIGN KEY (appointment_id) REFERENCES appointments(id) ON DELETE SET NULL,
+  FOREIGN KEY (sender_id) REFERENCES users(id) ON DELETE CASCADE
+);

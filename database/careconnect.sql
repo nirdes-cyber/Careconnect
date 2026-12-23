@@ -267,3 +267,95 @@ CREATE TABLE IF NOT EXISTS `session_messages` (
   CONSTRAINT `fk_sm_appointment` FOREIGN KEY (`appointment_id`) REFERENCES `appointments` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_sm_sender` FOREIGN KEY (`sender_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ------------------------------------------------------------
+-- 13. patient_reports (Doctor auto-reports & patient personal notes)
+-- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `patient_reports` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `report_code` VARCHAR(28) NOT NULL,
+  `appointment_id` INT UNSIGNED DEFAULT NULL,
+  `patient_id` INT UNSIGNED NOT NULL,
+  `doctor_id` INT UNSIGNED DEFAULT NULL,
+  `title` VARCHAR(160) NOT NULL,
+  `severity_level` ENUM('Low','Moderate','High') NOT NULL DEFAULT 'Low',
+  `symptoms_notes` TEXT DEFAULT NULL,
+  `diagnosis_summary` TEXT NOT NULL,
+  `recommendations` TEXT DEFAULT NULL,
+  `follow_up_plan` TEXT DEFAULT NULL,
+  `mood_snapshot` VARCHAR(80) DEFAULT NULL,
+  `auto_generated` TINYINT(1) NOT NULL DEFAULT 0,
+  `source_type` ENUM('doctor_report','patient_note') NOT NULL DEFAULT 'doctor_report',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_patient_reports_code` (`report_code`),
+  KEY `idx_pr_patient` (`patient_id`, `created_at`),
+  KEY `idx_pr_doctor` (`doctor_id`, `created_at`),
+  KEY `idx_pr_appt` (`appointment_id`),
+  CONSTRAINT `fk_pr_appt` FOREIGN KEY (`appointment_id`) REFERENCES `appointments` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `fk_pr_patient` FOREIGN KEY (`patient_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_pr_doctor` FOREIGN KEY (`doctor_id`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ------------------------------------------------------------
+-- 14. report_shares (Patient consent-based sharing to another doctor)
+-- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `report_shares` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `report_id` INT UNSIGNED NOT NULL,
+  `shared_by_patient_id` INT UNSIGNED NOT NULL,
+  `target_doctor_id` INT UNSIGNED NOT NULL,
+  `is_anonymous` TINYINT(1) NOT NULL DEFAULT 1,
+  `consent_note` VARCHAR(255) DEFAULT NULL,
+  `status` ENUM('active','revoked') NOT NULL DEFAULT 'active',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_report_target_doc` (`report_id`, `target_doctor_id`),
+  KEY `idx_rs_doctor` (`target_doctor_id`, `status`),
+  CONSTRAINT `fk_rs_report` FOREIGN KEY (`report_id`) REFERENCES `patient_reports` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_rs_patient` FOREIGN KEY (`shared_by_patient_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_rs_doctor` FOREIGN KEY (`target_doctor_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ------------------------------------------------------------
+-- 15. payment_transactions (Ready for eSewa / Khalti / Stripe integration)
+-- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `payment_transactions` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `tx_code` VARCHAR(28) NOT NULL,
+  `user_id` INT UNSIGNED NOT NULL,
+  `appointment_id` INT UNSIGNED DEFAULT NULL,
+  `psychologist_id` INT UNSIGNED DEFAULT NULL,
+  `amount` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+  `currency` VARCHAR(8) NOT NULL DEFAULT 'NPR',
+  `gateway` ENUM('pending_setup','esewa','khalti','stripe','manual') NOT NULL DEFAULT 'pending_setup',
+  `gateway_ref` VARCHAR(120) DEFAULT NULL,
+  `status` ENUM('pending','paid','failed','refunded') NOT NULL DEFAULT 'pending',
+  `paid_at` DATETIME DEFAULT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_pay_tx_code` (`tx_code`),
+  KEY `idx_pay_user` (`user_id`, `created_at`),
+  KEY `idx_pay_psych` (`psychologist_id`, `status`),
+  CONSTRAINT `fk_pay_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_pay_appt` FOREIGN KEY (`appointment_id`) REFERENCES `appointments` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `fk_pay_psych` FOREIGN KEY (`psychologist_id`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ------------------------------------------------------------
+-- 16. message_violations (Privacy guard audit log for blocked links/phones)
+-- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `message_violations` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `appointment_id` INT UNSIGNED DEFAULT NULL,
+  `sender_role` ENUM('user','psychologist') NOT NULL,
+  `sender_id` INT UNSIGNED NOT NULL,
+  `violation_types` VARCHAR(80) NOT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_mv_sender` (`sender_id`, `created_at`),
+  CONSTRAINT `fk_mv_appt` FOREIGN KEY (`appointment_id`) REFERENCES `appointments` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `fk_mv_sender` FOREIGN KEY (`sender_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

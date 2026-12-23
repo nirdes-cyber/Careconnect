@@ -38,6 +38,22 @@ function notify_admins(string $type, string $title, string $message, ?string $li
     }
 }
 
+function notify_verified_psychologists(string $type, string $title, string $message, ?string $link = null): void
+{
+    $psychs = db()->query("SELECT id FROM users WHERE role = 'psychologist' AND status = 'active' AND verification_status = 'verified'")->fetchAll();
+    foreach ($psychs as $ps) {
+        create_notification((int)$ps['id'], $type, $title, $message, $link);
+    }
+}
+
+function notify_active_users(string $type, string $title, string $message, ?string $link = null): void
+{
+    $users = db()->query("SELECT id FROM users WHERE role = 'user' AND status = 'active'")->fetchAll();
+    foreach ($users as $u) {
+        create_notification((int)$u['id'], $type, $title, $message, $link);
+    }
+}
+
 function unread_notification_count(int $userId): int
 {
     $stmt = db()->prepare('SELECT COUNT(*) FROM notifications WHERE user_id = ? AND is_read = 0');

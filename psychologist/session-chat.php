@@ -34,29 +34,39 @@ if (!in_array($appt['status'], ['confirmed', 'completed'], true)) {
 }
 
 $clientLabel = $appt['is_anonymous'] ? 'Anonymous Client' : trim(($appt['client_first'] ?? '') . ' ' . ($appt['client_last'] ?? ''));
-$canSend = ($appt['status'] === 'confirmed');
+// Messaging remains open even after a session ends (completed) for ongoing follow-up
+$canSend = in_array($appt['status'], ['confirmed', 'completed'], true);
 
 if (is_post()) {
     require_csrf();
+    $action = (string)($_POST['action'] ?? 'send');
+    if ($action === 'delete_msg') {
+        $msgId = (int)($_POST['message_id'] ?? 0);
+        $del = $pdo->prepare("DELETE FROM session_messages WHERE id = ? AND appointment_id = ? AND sender_role = 'psychologist' AND sender_id = ?");
+        $del->execute([$msgId, $apptId, $pid]);
+        flash($del->rowCount() > 0 ? 'success' : 'error', $del->rowCount() > 0 ? 'Message deleted.' : 'Could not delete message.');
+        redirect('psychologist/session-chat.php?id=' . $apptId);
+    }
+
     if (!$canSend) {
-        flash('error', 'This session is completed and chat is now read-only.');
+        flash('error', 'Chat is unavailable until this appointment is confirmed.');
         redirect('psychologist/session-chat.php?id=' . $apptId);
     }
     $text = trim($_POST['message'] ?? '');
     if ($text === '' || mb_strlen($text) > 2000) {
         flash('error', 'Message must be between 1 and 2000 characters.');
-    } else {
-        $pdo->prepare("INSERT INTO session_messages (appointment_id, sender_role, sender_id, message) VALUES (?, 'psychologist', ?, ?)")
-            ->execute([$apptId, $pid, $text]);
-        create_notification(
-            (int)$appt['user_id'],
-            'appointment',
-            'New Message from Psychologist',
-            'Your psychologist sent a private message in session [' . $appt['booking_code'] . '].',
-            'dashboard/userdash/session-chat.php?id=' . $apptId
-        );
         redirect('psychologist/session-chat.php?id=' . $apptId);
     }
+    $guard = cc_check_message_privacy($text);
+    if (!$guard['allowed']) {
+        cc_log_message_violation($apptId, 'psychologist', $pid, $guard['types']);
+        flash('error', $guard['reason']);
+        redirect('psychologist/session-chat.php?id=' . $apptId);
+    }
+    $pdo->prepare("INSERT INTO session_messages (appointment_id, sender_role, sender_id, message) VALUES (?, 'psychologist', ?, ?)")
+        ->execute([$apptId, $pid, $text]);
+    // Chat alerts appear directly inside the Messages sidebar badge (not Notifications bell)
+    redirect('psychologist/session-chat.php?id=' . $apptId);
 }
 
 // Mark incoming messages read
@@ -73,10 +83,13 @@ $wsToken = ($canSend && WS_ENABLED)
     : null;
 
 $pageTitle = 'Session Chat';
-$activeNav = 'appointments';
+$activeNav = 'messages';
 require __DIR__ . '/../includes/layouts/psych_header.php';
 ?>
-        <a href="<?= e(url('psychologist/psychologist-appointments.php')) ?>" class="back-link"><i class="bi bi-arrow-left"></i> Back to Appointments</a>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+            <a href="<?= e(url('psychologist/messages.php')) ?>" class="back-link" style="margin-bottom:0;"><i class="bi bi-arrow-left"></i> Back to Messages</a>
+            <a href="<?= e(url('psychologist/reports.php?appt_id=' . $apptId . '&auto=1')) ?>" class="cc-btn cc-btn-primary cc-btn-sm"><i class="bi bi-file-earmark-medical"></i> Auto-Generate Patient Report</a>
+        </div>
 
         <div class="cc-chat-shell">
             <div class="cc-chat-topbar">
@@ -111,12 +124,25 @@ require __DIR__ . '/../includes/layouts/psych_header.php';
                         <div style="white-space:pre-wrap;"><?= e($m['message']) ?></div>
                         <div class="cc-msg-meta">
                             <span><?= $mine ? 'You' : e($clientLabel) ?></span>
-                            <span><?= e(time_ago($m['created_at'])) ?><?= $mine && $m['is_read'] ? ' &bull; Read' : '' ?></span>
+                            <span>
+                                <?= e(time_ago($m['created_at'])) ?><?= $mine && $m['is_read'] ? ' &bull; Read' : '' ?>
+                                <?php if ($mine): ?>
+                                    <form method="POST" style="display:inline;margin-left:6px;" data-confirm="Delete this message?">
+                                        <?= csrf_field() ?>
+                                        <input type="hidden" name="action" value="delete_msg">
+                                        <input type="hidden" name="message_id" value="<?= (int)$m['id'] ?>">
+                                        <button type="submit" title="Delete message" style="background:none;border:none;color:inherit;opacity:0.8;cursor:pointer;padding:0;font-size:0.76rem;"><i class="bi bi-trash"></i></button>
+                                    </form>
+                                <?php endif; ?>
+                            </span>
                         </div>
                     </div>
                 <?php endforeach; endif; ?>
             </div>
 
+            <div style="padding:6px 18px;font-size:0.75rem;color:var(--cc-muted);background:var(--cc-surface-soft);border-top:1px solid var(--cc-border-soft);">
+                <i class="bi bi-shield-check"></i> Links, emails, and contact numbers are automatically blocked &amp; deleted. Messaging stays open even after session completion.
+            </div>
             <div id="ccTypingIndicator" class="cc-typing-indicator" hidden></div>
             <div id="ccWsError" class="cc-alert cc-alert-error" style="margin:0 16px 8px;padding:8px 12px;font-size:0.82rem;" hidden></div>
 

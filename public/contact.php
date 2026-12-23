@@ -3,12 +3,21 @@ require_once __DIR__ . '/../includes/bootstrap.php';
 
 if (is_post()) {
     require_csrf();
+    if (honeypot_triggered()) {
+        app_log('warning', 'Bot honeypot triggered on contact.php');
+        flash('success', 'Thank you! Your message has been sent to our support team.');
+        redirect('public/contact.php');
+    }
+    $rl = cc_rate_limit_hit('contact_ip', client_ip(), RATE_LIMIT_CONTACT_MAX, 900);
     $name = trim($_POST['name'] ?? '');
     $email = strtolower(trim($_POST['email'] ?? ''));
     $subject = trim($_POST['subject'] ?? '');
     $message = trim($_POST['message'] ?? '');
 
-    if ($name === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || $subject === '' || $message === '') {
+    if (!$rl['allowed']) {
+        cc_send_429($rl['retry_after']);
+        flash('error', 'Too many messages sent. Please wait a few minutes and try again.');
+    } elseif ($name === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || $subject === '' || $message === '') {
         flash('error', 'Please complete all fields with a valid email address.');
     } else {
         $stmt = db()->prepare(
@@ -83,6 +92,7 @@ require __DIR__ . '/../includes/layouts/public_header.php';
       <div class="contact-form-box">
         <form method="POST" action="<?= e(url('public/contact.php')) ?>" id="contactForm">
           <?= csrf_field() ?>
+          <?= honeypot_field() ?>
           <div class="input-group">
             <input type="text" name="name" id="name" placeholder="Your Full Name" required>
           </div>

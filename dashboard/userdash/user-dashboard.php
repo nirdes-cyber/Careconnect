@@ -141,6 +141,8 @@ require __DIR__ . '/../../includes/layouts/user_header.php';
             <a href="<?= e(url('dashboard/userdash/create-post.php')) ?>" class="cc-quick-pill"><i class="bi bi-plus-circle"></i> Share Anonymously</a>
             <a href="<?= e(url('dashboard/userdash/my-posts.php')) ?>" class="cc-quick-pill"><i class="bi bi-journal-text"></i> My Posts (<?= $totalPosts ?>)</a>
             <a href="<?= e(url('dashboard/userdash/replies.php')) ?>" class="cc-quick-pill"><i class="bi bi-chat-heart"></i> Doctor Replies (<?= $totalReplies ?>)</a>
+            <a href="<?= e(url('dashboard/userdash/messages.php')) ?>" class="cc-quick-pill"><i class="bi bi-chat-dots-fill"></i> Messages</a>
+            <a href="<?= e(url('dashboard/userdash/reports.php')) ?>" class="cc-quick-pill"><i class="bi bi-file-earmark-medical"></i> My Reports</a>
             <a href="<?= e(url('dashboard/userdash/appointments.php')) ?>" class="cc-quick-pill"><i class="bi bi-calendar3"></i> Sessions (<?= $upcomingAppts ?>)</a>
             <a href="tel:1166" class="cc-quick-pill danger"><i class="bi bi-telephone-fill"></i> Helpline 1166</a>
         </div>

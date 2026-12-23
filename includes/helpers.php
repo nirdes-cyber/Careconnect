@@ -40,7 +40,29 @@ function is_post(): bool
 
 function client_ip(): string
 {
-    return $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1';
+    $remote = (string)($_SERVER['REMOTE_ADDR'] ?? '127.0.0.1');
+    if (defined('TRUSTED_PROXIES') && TRUSTED_PROXIES && in_array($remote, TRUSTED_PROXIES, true)) {
+        $fwd = (string)($_SERVER['HTTP_X_FORWARDED_FOR'] ?? '');
+        if ($fwd !== '') {
+            $first = trim(explode(',', $fwd)[0]);
+            if (filter_var($first, FILTER_VALIDATE_IP)) {
+                return $first;
+            }
+        }
+    }
+    return $remote;
+}
+
+function honeypot_field(): string
+{
+    return '<div style="position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden;" aria-hidden="true">'
+         . '<label>Leave blank<input type="text" name="website_url_hp" tabindex="-1" autocomplete="off" value=""></label>'
+         . '</div>';
+}
+
+function honeypot_triggered(): bool
+{
+    return isset($_POST['website_url_hp']) && trim((string)$_POST['website_url_hp']) !== '';
 }
 
 // ---------- CSRF Protection ----------
