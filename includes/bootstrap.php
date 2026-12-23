@@ -12,8 +12,8 @@ $logFile = LOG_DIR . DIRECTORY_SEPARATOR . 'app.log';
 ini_set('log_errors', '1');
 ini_set('error_log', $logFile);
 
-// Environment-aware error visibility (never expose stack traces in production)
-if (APP_ENV === 'production' && !APP_DEBUG) {
+// Environment-aware error visibility (fail-closed: hide stack traces unless APP_DEBUG=true)
+if (!APP_DEBUG) {
     error_reporting(E_ALL);
     ini_set('display_errors', '0');
     set_exception_handler(function (Throwable $e) use ($logFile): void {
@@ -42,6 +42,9 @@ if (PHP_SAPI !== 'cli' && !headers_sent()) {
     header('X-Frame-Options: SAMEORIGIN');
     header('Referrer-Policy: strict-origin-when-cross-origin');
     header('Permissions-Policy: geolocation=(), microphone=(), camera=()');
+    if (SESSION_SECURE_COOKIE || (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')) {
+        header('Strict-Transport-Security: max-age=31536000; includeSubDomains');
+    }
     header_remove('X-Powered-By');
 }
 
@@ -60,13 +63,13 @@ if (session_status() === PHP_SESSION_NONE && PHP_SAPI !== 'cli') {
         'lifetime' => 0,
         'path'     => '/',
         'httponly' => true,
-        'samesite' => 'Lax',
+        'samesite' => SESSION_SAMESITE,
         'secure'   => $isHttps,
     ]);
     session_name(SESSION_COOKIE_NAME);
     session_start();
-    // 60-minute server-side idle session timeout
-    if (!empty($_SESSION['_last_activity']) && (time() - (int)$_SESSION['_last_activity']) > 3600) {
+    // Server-side idle session timeout (configured via .env SESSION_IDLE_TIMEOUT)
+    if (!empty($_SESSION['_last_activity']) && (time() - (int)$_SESSION['_last_activity']) > SESSION_IDLE_TIMEOUT) {
         $_SESSION = [];
         session_regenerate_id(true);
     }
@@ -76,6 +79,7 @@ if (session_status() === PHP_SESSION_NONE && PHP_SAPI !== 'cli') {
 }
 
 require_once __DIR__ . '/helpers.php';
+require_once __DIR__ . '/ws_token.php';
 require_once __DIR__ . '/mailer.php';
 require_once __DIR__ . '/uploads.php';
 require_once __DIR__ . '/notifications.php';

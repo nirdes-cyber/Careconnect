@@ -35,7 +35,7 @@
         if (active && active.isContentEditable) return true;
 
         if (document.querySelector('.cc-modal-backdrop.open')) return true;
-        if (document.querySelector('.mobile-sidebar.open')) return true;
+        if (document.querySelector('.cc-sidebar.open, .mobile-sidebar.open')) return true;
         if (document.querySelector('.nav-dropdown.active')) return true;
 
         try {
@@ -99,6 +99,7 @@
             curBell.innerHTML = nxtBell.innerHTML;
         }
 
+        syncSelector(doc, '.cc-sb-nav', true);
         syncSelector(doc, '.top-nav .nav-links', true);
         syncSelector(doc, '.cc-mobile-bottom-nav', true);
     }

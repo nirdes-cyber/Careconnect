@@ -35,7 +35,6 @@ if (is_post() && ($_POST['action'] ?? '') === 'mood_checkin') {
     }
 }
 
-// Fetch real stats
 $stmtPosts = $pdo->prepare('SELECT COUNT(*) FROM posts WHERE user_id = ?');
 $stmtPosts->execute([$uid]);
 $totalPosts = (int)$stmtPosts->fetchColumn();
@@ -48,9 +47,8 @@ $stmtAppts = $pdo->prepare("SELECT COUNT(*) FROM appointments WHERE user_id = ? 
 $stmtAppts->execute([$uid]);
 $upcomingAppts = (int)$stmtAppts->fetchColumn();
 
-$wellnessScore = (int)$user['wellness_score'];
+$wellnessScore = max(0, min(100, (int)$user['wellness_score']));
 
-// Optional search
 $search = trim($_GET['q'] ?? '');
 $recentPostsSql = "SELECT p.*, (SELECT COUNT(*) FROM replies r WHERE r.post_id = p.id AND r.status = 'published') AS reply_count
                    FROM posts p WHERE p.user_id = ?";
@@ -65,7 +63,6 @@ $stmtRecent = $pdo->prepare($recentPostsSql);
 $stmtRecent->execute($params);
 $recentPosts = $stmtRecent->fetchAll();
 
-// Latest replies
 $stmtLatestReplies = $pdo->prepare(
     "SELECT r.*, p.title AS post_title, p.anon_post_code, u.first_name, u.last_name, u.specialization
      FROM replies r
@@ -77,18 +74,17 @@ $stmtLatestReplies = $pdo->prepare(
 $stmtLatestReplies->execute([$uid]);
 $latestReplies = $stmtLatestReplies->fetchAll();
 
-// Upcoming appointments
 $stmtUpAppts = $pdo->prepare(
     "SELECT a.*, u.first_name, u.last_name, u.specialization
      FROM appointments a
      JOIN users u ON u.id = a.psychologist_id
-     WHERE a.user_id = ? AND a.status IN ('pending','confirmed','rescheduled')
-     ORDER BY a.appointment_date ASC, a.appointment_time ASC LIMIT 3"
+     WHERE a.user_id = ? AND a.status IN ('pending','confirmed','rescheduled','completed')
+     ORDER BY CASE WHEN a.status = 'confirmed' THEN 0 WHEN a.status = 'pending' THEN 1 WHEN a.status = 'rescheduled' THEN 2 ELSE 3 END, a.appointment_date ASC
+     LIMIT 3"
 );
 $stmtUpAppts->execute([$uid]);
 $upcomingList = $stmtUpAppts->fetchAll();
 
-// Latest mood
 $stmtMood = $pdo->prepare('SELECT * FROM mood_logs WHERE user_id = ? ORDER BY id DESC LIMIT 1');
 $stmtMood->execute([$uid]);
 $latestMood = $stmtMood->fetch();
@@ -118,84 +114,81 @@ require __DIR__ . '/../../includes/layouts/user_header.php';
             </div>
         <?php endif; ?>
 
-        <!-- Hero Banner -->
-        <section class="cc-hero cc-hero-user">
-            <div class="cc-hero-content">
-                <span class="cc-hero-eyebrow"><i class="bi bi-incognito"></i> Safe &amp; Anonymous Space</span>
-                <h1>Welcome back, <?= e($user['first_name']) ?>!</h1>
-                <p>Share how you're feeling without judgment. Your identity stays protected while verified psychologists guide you forward.</p>
-                <div class="cc-hero-actions">
-                    <a href="<?= e(url('dashboard/userdash/create-post.php')) ?>" class="cc-hero-btn cc-hero-btn-white">
-                        <i class="bi bi-pencil-square"></i> New Anonymous Post
-                    </a>
-                    <a href="<?= e(url('dashboard/userdash/appointments.php')) ?>" class="cc-hero-btn cc-hero-btn-glass">
-                        <i class="bi bi-calendar2-check"></i> Book Session
-                    </a>
-                </div>
+        <!-- v3.0 Flat Sanctuary Welcome Strip -->
+        <section class="cc-welcome-strip user">
+            <div class="cc-welcome-main">
+                <span class="cc-welcome-kicker"><i class="bi bi-shield-lock"></i> Private Member Space</span>
+                <h1>Hello, <?= e($user['first_name']) ?></h1>
+                <p>Your safe, anonymous counseling space. Share openly and connect privately with verified psychologists whenever you need support.</p>
             </div>
-            <div class="cc-hero-badge-card">
-                <i class="bi bi-emoji-smile"></i>
-                <div>
-                    <div class="metric counter" data-target="<?= $wellnessScore ?>"><?= $wellnessScore ?></div>
-                    <div class="label">Wellness Score<?= $latestMood ? ' &bull; ' . e($latestMood['mood']) : '' ?></div>
+            <div class="cc-welcome-right">
+                <div class="cc-welcome-metric">
+                    <strong class="counter" data-target="<?= $wellnessScore ?>"><?= $wellnessScore ?></strong>
+                    <span>Wellness<?= $latestMood ? ' &bull; ' . e($latestMood['mood']) : '' ?></span>
+                    <div class="cc-progress-track" style="margin-top:6px;height:5px;">
+                        <div class="cc-progress-fill" style="width:<?= $wellnessScore ?>%;"></div>
+                    </div>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:8px;">
+                    <a href="<?= e(url('dashboard/userdash/create-post.php')) ?>" class="cc-btn cc-btn-primary"><i class="bi bi-pencil-square"></i> New Post</a>
+                    <a href="<?= e(url('dashboard/userdash/appointments.php')) ?>" class="cc-btn cc-btn-light"><i class="bi bi-calendar2-check"></i> Book Session</a>
                 </div>
             </div>
         </section>
 
-        <!-- Search Bar -->
-        <form class="cc-search-bar" method="GET" action="<?= e(url('dashboard/userdash/user-dashboard.php')) ?>">
-            <i class="bi bi-search"></i>
-            <input type="text" name="q" value="<?= e($search) ?>" placeholder="Search your posts by title, category, or anonymous code..." id="mainSearch">
-            <?php if ($search !== ''): ?>
-                <a href="<?= e(url('dashboard/userdash/user-dashboard.php')) ?>" class="cc-btn cc-btn-light cc-btn-sm">Clear</a>
-            <?php endif; ?>
-            <button class="cc-btn cc-btn-primary cc-btn-sm" type="submit"><i class="bi bi-arrow-right"></i></button>
-        </form>
+        <!-- Quick Action Pills -->
+        <div class="cc-quick-pill-bar">
+            <a href="<?= e(url('dashboard/userdash/create-post.php')) ?>" class="cc-quick-pill"><i class="bi bi-plus-circle"></i> Share Anonymously</a>
+            <a href="<?= e(url('dashboard/userdash/my-posts.php')) ?>" class="cc-quick-pill"><i class="bi bi-journal-text"></i> My Posts (<?= $totalPosts ?>)</a>
+            <a href="<?= e(url('dashboard/userdash/replies.php')) ?>" class="cc-quick-pill"><i class="bi bi-chat-heart"></i> Doctor Replies (<?= $totalReplies ?>)</a>
+            <a href="<?= e(url('dashboard/userdash/appointments.php')) ?>" class="cc-quick-pill"><i class="bi bi-calendar3"></i> Sessions (<?= $upcomingAppts ?>)</a>
+            <a href="tel:1166" class="cc-quick-pill danger"><i class="bi bi-telephone-fill"></i> Helpline 1166</a>
+        </div>
 
-        <!-- KPI Stats Grid -->
+        <!-- Clean Flat KPI Strip -->
         <section class="cc-kpi-grid">
             <a href="<?= e(url('dashboard/userdash/my-posts.php')) ?>" class="cc-kpi-card">
-                <div class="cc-kpi-icon indigo"><i class="bi bi-journal-text"></i></div>
+                <div class="cc-kpi-icon soft-indigo"><i class="bi bi-journal-text"></i></div>
                 <div class="cc-kpi-body">
-                    <span class="cc-kpi-label">Total Posts</span>
+                    <span class="cc-kpi-label">Anonymous Posts</span>
                     <span class="cc-kpi-value counter" data-target="<?= $totalPosts ?>"><?= $totalPosts ?></span>
-                    <span class="cc-kpi-sub good"><i class="bi bi-shield-lock"></i> Private &amp; secure</span>
+                    <span class="cc-kpi-sub good">Identity hidden</span>
                 </div>
             </a>
             <a href="<?= e(url('dashboard/userdash/replies.php')) ?>" class="cc-kpi-card">
-                <div class="cc-kpi-icon green"><i class="bi bi-chat-heart"></i></div>
+                <div class="cc-kpi-icon soft-teal"><i class="bi bi-chat-heart"></i></div>
                 <div class="cc-kpi-body">
                     <span class="cc-kpi-label">Replies Received</span>
                     <span class="cc-kpi-value counter" data-target="<?= $totalReplies ?>"><?= $totalReplies ?></span>
-                    <span class="cc-kpi-sub good"><i class="bi bi-patch-check"></i> Verified pros</span>
+                    <span class="cc-kpi-sub good">Verified psychologists</span>
                 </div>
             </a>
             <a href="<?= e(url('dashboard/userdash/appointments.php')) ?>" class="cc-kpi-card">
-                <div class="cc-kpi-icon amber"><i class="bi bi-calendar-event"></i></div>
+                <div class="cc-kpi-icon soft-amber"><i class="bi bi-calendar-event"></i></div>
                 <div class="cc-kpi-body">
                     <span class="cc-kpi-label">Upcoming Sessions</span>
                     <span class="cc-kpi-value counter" data-target="<?= $upcomingAppts ?>"><?= $upcomingAppts ?></span>
-                    <span class="cc-kpi-sub"><?= $upcomingAppts > 0 ? 'Scheduled' : 'Book anytime' ?></span>
+                    <span class="cc-kpi-sub"><?= $upcomingAppts > 0 ? 'Active schedule' : 'Book anytime' ?></span>
                 </div>
             </a>
             <a href="<?= e(url('dashboard/userdash/profile.php')) ?>" class="cc-kpi-card">
-                <div class="cc-kpi-icon purple"><i class="bi bi-shield-check"></i></div>
+                <div class="cc-kpi-icon soft-purple"><i class="bi bi-shield-check"></i></div>
                 <div class="cc-kpi-body">
                     <span class="cc-kpi-label">Identity Status</span>
                     <span class="cc-kpi-value" style="font-size:1.25rem;padding-top:4px;"><?= e(ucfirst($user['verification_status'])) ?></span>
                     <span class="cc-kpi-sub <?= $user['verification_status'] === 'verified' ? 'good' : 'warn' ?>">
-                        <?= $user['verification_status'] === 'verified' ? 'Verified member' : 'Manage in profile' ?>
+                        <?= $user['verification_status'] === 'verified' ? 'Verified member' : 'Complete in profile' ?>
                     </span>
                 </div>
             </a>
         </section>
 
         <!-- Daily Mood Check-In -->
-        <div class="cc-card" style="margin-bottom:22px;">
+        <div class="cc-card" style="margin-bottom:20px;">
             <div class="cc-card-header">
                 <h3><i class="bi bi-heart-pulse"></i> Daily Mood Check-In</h3>
                 <?php if ($latestMood): ?>
-                    <span class="cc-badge cc-badge-anon">Last check-in: <?= e($latestMood['mood']) ?> &bull; <?= e(time_ago($latestMood['created_at'])) ?></span>
+                    <span class="cc-badge cc-badge-anon">Last: <?= e($latestMood['mood']) ?> &bull; <?= e(time_ago($latestMood['created_at'])) ?></span>
                 <?php endif; ?>
             </div>
             <form method="POST" action="<?= e(url('dashboard/userdash/user-dashboard.php')) ?>">
@@ -213,100 +206,108 @@ require __DIR__ . '/../../includes/layouts/user_header.php';
                     <?php endforeach; ?>
                 </div>
                 <div class="cc-mood-submit-row">
-                    <input type="text" name="note" maxlength="255" placeholder="Add a short private note about your day (optional)...">
+                    <input type="text" name="note" maxlength="255" placeholder="Add a short private note about how your day is going (optional)...">
                     <button type="submit" class="cc-btn cc-btn-primary"><i class="bi bi-check2-circle"></i> Save Check-In</button>
                 </div>
             </form>
         </div>
 
-        <!-- Main Content Grid -->
+        <!-- 2-Column Workspace -->
         <div class="cc-dash-grid">
-            <!-- Recent Posts -->
             <div class="cc-card">
                 <div class="cc-card-header">
-                    <h3><i class="bi bi-journal-text"></i> Recent Posts</h3>
+                    <h3><i class="bi bi-journal-text"></i> Your Recent Posts</h3>
                     <a href="<?= e(url('dashboard/userdash/my-posts.php')) ?>" class="cc-link-more">View All <i class="bi bi-arrow-right"></i></a>
                 </div>
+                <form class="cc-search-bar" style="margin-bottom:14px;padding:4px 6px 4px 12px;" method="GET" action="<?= e(url('dashboard/userdash/user-dashboard.php')) ?>">
+                    <i class="bi bi-search"></i>
+                    <input type="text" name="q" value="<?= e($search) ?>" placeholder="Search title, category, or anonymous code..." id="mainSearch">
+                    <?php if ($search !== ''): ?>
+                        <a href="<?= e(url('dashboard/userdash/user-dashboard.php')) ?>" class="cc-btn cc-btn-light cc-btn-sm">Clear</a>
+                    <?php endif; ?>
+                    <button class="cc-btn cc-btn-primary cc-btn-sm" type="submit">Find</button>
+                </form>
+
                 <?php if (!$recentPosts): ?>
-                    <div class="cc-empty-state" style="padding:28px;">
+                    <div class="cc-empty-state" style="padding:26px;">
                         <i class="bi bi-pencil-square"></i>
                         <h3><?= $search !== '' ? 'No matching posts found' : 'No posts yet' ?></h3>
-                        <p>Share your feelings anonymously to receive guidance from verified psychologists.</p>
-                        <a href="<?= e(url('dashboard/userdash/create-post.php')) ?>" class="cc-btn cc-btn-primary cc-btn-sm" style="margin-top:12px;">Create First Post</a>
+                        <p><?= $search !== '' ? 'Try a different keyword or clear the search filter.' : 'Share your feelings anonymously to receive guidance from verified psychologists.' ?></p>
+                        <?php if ($search !== ''): ?>
+                            <a href="<?= e(url('dashboard/userdash/user-dashboard.php')) ?>" class="cc-btn cc-btn-light cc-btn-sm" style="margin-top:10px;">Clear Search</a>
+                        <?php else: ?>
+                            <a href="<?= e(url('dashboard/userdash/create-post.php')) ?>" class="cc-btn cc-btn-primary cc-btn-sm" style="margin-top:10px;">Create First Post</a>
+                        <?php endif; ?>
                     </div>
-                <?php else: ?>
-                    <?php foreach ($recentPosts as $p): ?>
-                        <div class="cc-list-item">
-                            <div class="cc-list-top">
-                                <span class="cc-list-title"><?= e($p['title']) ?></span>
-                                <span class="cc-badge cc-badge-<?= e($p['status']) ?>"><?= e(ucfirst($p['status'])) ?></span>
-                            </div>
-                            <p class="cc-list-excerpt"><?= e(mb_strimwidth($p['content'], 0, 125, '...')) ?></p>
-                            <div class="cc-list-meta">
-                                <span class="cc-code-pill"><?= e($p['anon_post_code']) ?></span>
-                                <span class="cc-badge cc-badge-public"><?= e($p['category']) ?></span>
-                                <span><i class="bi bi-chat-dots"></i> <?= (int)$p['reply_count'] ?> repl<?= (int)$p['reply_count'] === 1 ? 'y' : 'ies' ?></span>
-                                <span>&bull; <?= e(time_ago($p['created_at'])) ?></span>
-                            </div>
+                <?php else: foreach ($recentPosts as $p): ?>
+                    <div class="cc-list-item">
+                        <div class="cc-list-top">
+                            <span class="cc-list-title"><?= e($p['title']) ?></span>
+                            <span class="cc-badge cc-badge-<?= e($p['status']) ?>"><?= e(ucfirst($p['status'])) ?></span>
                         </div>
-                    <?php endforeach; ?>
-                <?php endif; ?>
+                        <p class="cc-list-excerpt"><?= e(mb_strimwidth($p['content'], 0, 125, '...')) ?></p>
+                        <div class="cc-list-meta">
+                            <span class="cc-code-pill"><?= e($p['anon_post_code']) ?></span>
+                            <span class="cc-badge cc-badge-public"><?= e($p['category']) ?></span>
+                            <span><i class="bi bi-chat-dots"></i> <?= (int)$p['reply_count'] ?> repl<?= (int)$p['reply_count'] === 1 ? 'y' : 'ies' ?></span>
+                            <span>&bull; <?= e(time_ago($p['created_at'])) ?></span>
+                        </div>
+                    </div>
+                <?php endforeach; endif; ?>
             </div>
 
-            <!-- Right Column -->
-            <div style="display:grid;gap:20px;">
+            <div style="display:grid;gap:18px;">
+                <div class="cc-card" style="margin:0;">
+                    <div class="cc-card-header">
+                        <h3><i class="bi bi-calendar2-check"></i> Counseling Sessions</h3>
+                        <a href="<?= e(url('dashboard/userdash/appointments.php')) ?>" class="cc-link-more">Manage <i class="bi bi-arrow-right"></i></a>
+                    </div>
+                    <?php if (!$upcomingList): ?>
+                        <p style="color:var(--cc-muted);font-size:0.88rem;margin:0;">No sessions scheduled yet.</p>
+                    <?php else: foreach ($upcomingList as $a): ?>
+                        <div class="cc-list-item">
+                            <div class="cc-list-top">
+                                <span class="cc-list-title"><?= e($a['first_name'] . ' ' . $a['last_name']) ?></span>
+                                <span class="cc-badge cc-badge-<?= e($a['status']) ?>"><?= e(ucfirst($a['status'])) ?></span>
+                            </div>
+                            <div class="cc-list-meta" style="justify-content:space-between;">
+                                <span><i class="bi bi-calendar3"></i> <?= e(format_date($a['appointment_date'])) ?> &bull; <?= e($a['appointment_time']) ?></span>
+                                <?php if ($a['status'] === 'confirmed'): ?>
+                                    <a href="<?= e(url('dashboard/userdash/session-chat.php?id=' . (int)$a['id'])) ?>" class="cc-btn cc-btn-primary cc-btn-sm"><i class="bi bi-chat-dots"></i> Private Chat</a>
+                                <?php elseif ($a['status'] === 'completed'): ?>
+                                    <a href="<?= e(url('dashboard/userdash/session-chat.php?id=' . (int)$a['id'])) ?>" class="cc-btn cc-btn-light cc-btn-sm"><i class="bi bi-file-text"></i> Transcript</a>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+                    <?php endforeach; endif; ?>
+                </div>
+
                 <div class="cc-card" style="margin:0;">
                     <div class="cc-card-header">
                         <h3><i class="bi bi-chat-left-heart"></i> Latest Replies</h3>
                         <a href="<?= e(url('dashboard/userdash/replies.php')) ?>" class="cc-link-more">View All <i class="bi bi-arrow-right"></i></a>
                     </div>
                     <?php if (!$latestReplies): ?>
-                        <p style="color:var(--cc-muted);font-size:0.9rem;margin:0;">No psychologist replies yet. Verified professionals will respond soon.</p>
-                    <?php else: ?>
-                        <?php foreach ($latestReplies as $r): ?>
-                            <div class="cc-reply-box" style="margin-top:0;margin-bottom:10px;">
-                                <div style="display:flex;justify-content:space-between;font-size:0.82rem;margin-bottom:4px;gap:6px;flex-wrap:wrap;">
-                                    <strong><?= e($r['first_name'] . ' ' . $r['last_name']) ?></strong>
-                                    <span style="color:var(--cc-muted);"><?= e(time_ago($r['created_at'])) ?></span>
-                                </div>
-                                <div style="font-size:0.78rem;color:var(--cc-primary);font-weight:600;margin-bottom:5px;"><?= e($r['post_title']) ?> (<?= e($r['anon_post_code']) ?>)</div>
-                                <p style="font-size:0.86rem;margin:0;line-height:1.5;"><?= e(mb_strimwidth($r['content'], 0, 120, '...')) ?></p>
+                        <p style="color:var(--cc-muted);font-size:0.88rem;margin:0;">Verified psychologists will respond to your posts soon.</p>
+                    <?php else: foreach ($latestReplies as $r): ?>
+                        <div class="cc-reply-box" style="margin-top:0;margin-bottom:10px;">
+                            <div style="display:flex;justify-content:space-between;font-size:0.8rem;margin-bottom:4px;gap:6px;flex-wrap:wrap;">
+                                <strong><?= e($r['first_name'] . ' ' . $r['last_name']) ?></strong>
+                                <span style="color:var(--cc-muted);"><?= e(time_ago($r['created_at'])) ?></span>
                             </div>
-                        <?php endforeach; ?>
-                    <?php endif; ?>
-                </div>
-
-                <div class="cc-card" style="margin:0;">
-                    <div class="cc-card-header">
-                        <h3><i class="bi bi-calendar2-check"></i> Upcoming Sessions</h3>
-                        <a href="<?= e(url('dashboard/userdash/appointments.php')) ?>" class="cc-link-more">Manage <i class="bi bi-arrow-right"></i></a>
-                    </div>
-                    <?php if (!$upcomingList): ?>
-                        <p style="color:var(--cc-muted);font-size:0.9rem;margin:0;">No upcoming sessions scheduled.</p>
-                    <?php else: ?>
-                        <?php foreach ($upcomingList as $a): ?>
-                            <div class="cc-list-item">
-                                <div class="cc-list-top">
-                                    <span class="cc-list-title"><?= e($a['first_name'] . ' ' . $a['last_name']) ?></span>
-                                    <span class="cc-badge cc-badge-<?= e($a['status']) ?>"><?= e(ucfirst($a['status'])) ?></span>
-                                </div>
-                                <div class="cc-list-meta">
-                                    <span><i class="bi bi-calendar3"></i> <?= e(format_date($a['appointment_date'])) ?></span>
-                                    <span><i class="bi bi-clock"></i> <?= e($a['appointment_time']) ?></span>
-                                    <span><?= e($a['session_type']) ?></span>
-                                </div>
-                            </div>
-                        <?php endforeach; ?>
-                    <?php endif; ?>
+                            <div style="font-size:0.76rem;color:var(--cc-primary);font-weight:700;margin-bottom:4px;"><?= e($r['post_title']) ?> (<?= e($r['anon_post_code']) ?>)</div>
+                            <p style="font-size:0.85rem;margin:0;line-height:1.5;"><?= e(mb_strimwidth($r['content'], 0, 115, '...')) ?></p>
+                        </div>
+                    <?php endforeach; endif; ?>
                 </div>
             </div>
         </div>
 
-        <div class="cc-helpline-box">
+        <div class="cc-helpline-flat">
             <div>
-                <h4 style="margin:0;color:#fff;"><i class="bi bi-telephone-fill"></i> Need Immediate Crisis Support?</h4>
-                <p>If you are experiencing severe distress or thoughts of self-harm, call Nepal Suicide Prevention Helpline <strong>1166</strong> (free &amp; confidential, 24/7).</p>
+                <h4><i class="bi bi-telephone-fill"></i> Need Immediate Crisis Support?</h4>
+                <p>Call Nepal Suicide Prevention Helpline <strong>1166</strong> (free, confidential, 24/7) anytime you feel overwhelmed.</p>
             </div>
-            <a href="<?= e(url('dashboard/userdash/create-post.php')) ?>" class="cc-hero-btn cc-hero-btn-white">Share Anonymously</a>
+            <a href="<?= e(url('dashboard/userdash/create-post.php')) ?>" class="cc-btn cc-btn-primary cc-btn-sm">Share Anonymously</a>
         </div>
 <?php require __DIR__ . '/../../includes/layouts/user_footer.php'; ?>

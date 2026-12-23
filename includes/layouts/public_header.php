@@ -21,8 +21,8 @@ $loggedInUser = current_user();
   <?php foreach ($extraCss as $css): ?>
     <link rel="stylesheet" href="<?= e(asset($css)) ?>" />
   <?php endforeach; ?>
-  <link rel="stylesheet" href="<?= e(asset('css/careconnect-app.css')) ?>?v=2.0" />
-  <link rel="stylesheet" href="<?= e(asset('css/careconnect-public-v2.css')) ?>?v=2.0" />
+  <link rel="stylesheet" href="<?= e(asset('css/careconnect-app.css')) ?>?v=2.2" />
+  <link rel="stylesheet" href="<?= e(asset('css/careconnect-public-v2.css')) ?>?v=2.2" />
   <link rel="icon" href="<?= e(asset('image/logo.png')) ?>" type="image/png" />
   <title><?= e($pageTitle) ?> | CareConnect</title>
 </head>

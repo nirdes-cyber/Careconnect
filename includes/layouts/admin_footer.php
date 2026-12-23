@@ -35,7 +35,7 @@
         </a>
     </nav>
 
-    <script src="<?= e(asset('js/careconnect-ui.js')) ?>?v=2.0"></script>
-    <script src="<?= e(asset('js/careconnect-live.js')) ?>?v=2.0"></script>
+    <script src="<?= e(asset('js/careconnect-ui.js')) ?>?v=2.1"></script>
+    <script src="<?= e(asset('js/careconnect-live.js')) ?>?v=2.1"></script>
 </body>
 </html>

@@ -5,7 +5,9 @@ $pageTitle = $pageTitle ?? 'Psychologist Dashboard';
 $activeNav = $activeNav ?? 'dashboard';
 $extraCss = $extraCss ?? [];
 $avatar = avatar_url($user, 96);
-$newPostsBadge = (int)db()->query("SELECT COUNT(*) FROM posts WHERE status = 'new'")->fetchColumn();
+$newPostsBadge = ($user['verification_status'] === 'verified')
+    ? (int)db()->query("SELECT COUNT(*) FROM posts WHERE status = 'new'")->fetchColumn()
+    : 0;
 $unreadCount = unread_notification_count((int)$user['id']);
 $pendingApptBadge = 0;
 $stmtPa = db()->prepare("SELECT COUNT(*) FROM appointments WHERE psychologist_id = ? AND status = 'pending'");
@@ -27,29 +29,84 @@ $pendingApptBadge = (int)$stmtPa->fetchColumn();
     <?php foreach ($extraCss as $css): ?>
         <link rel="stylesheet" href="<?= e(asset($css)) ?>">
     <?php endforeach; ?>
-    <link rel="stylesheet" href="<?= e(asset('css/careconnect-app.css')) ?>?v=2.0">
-    <link rel="stylesheet" href="<?= e(asset('css/careconnect-ui-v2.css')) ?>?v=2.0">
+    <link rel="stylesheet" href="<?= e(asset('css/careconnect-app.css')) ?>?v=3.0">
+    <link rel="stylesheet" href="<?= e(asset('css/careconnect-ui-v2.css')) ?>?v=3.1">
     <link rel="icon" href="<?= e(asset('image/logo.png')) ?>" type="image/png">
 </head>
-<body>
+<body class="has-sidebar">
+<script>try{if(localStorage.getItem('careconnect-sidebar-collapsed')==='1'&&window.innerWidth>1024){document.body.classList.add('sidebar-collapsed');}if(localStorage.getItem('careconnect-theme')==='dark'){document.body.classList.add('dark-mode');}}catch(e){}</script>
+
+    <!-- Collapsible Left Sidebar (Desktop icon-only via Ctrl+B / Mobile slide-over drawer) -->
+    <aside class="cc-sidebar" id="mobileSidebar" aria-label="Doctor navigation">
+        <div class="cc-sb-header">
+            <a href="<?= e(url('psychologist/psychologist-dashboard.php')) ?>" class="cc-sb-brand">
+                <img src="<?= e(asset('image/logo.png')) ?>" alt="CareConnect">
+                <span class="cc-sb-brand-text">CareConnect <span class="portal-pill psych">Doctor</span></span>
+            </a>
+            <button type="button" class="cc-sb-toggle" id="sidebarToggleBtn" title="Collapse sidebar (Ctrl+B)" aria-label="Toggle sidebar">
+                <i class="bi bi-layout-sidebar-inset"></i>
+            </button>
+            <button type="button" class="cc-sb-close" id="mobileSidebarClose" aria-label="Close menu"><i class="bi bi-x-lg"></i></button>
+        </div>
+
+        <nav class="cc-sb-nav">
+            <span class="cc-sb-section">Clinical Portal</span>
+            <a href="<?= e(url('psychologist/psychologist-dashboard.php')) ?>" class="cc-sb-link <?= $activeNav === 'dashboard' ? 'active' : '' ?>" data-tooltip="Dashboard">
+                <i class="bi bi-grid-1x2-fill"></i><span class="cc-sb-label">Dashboard</span>
+            </a>
+            <a href="<?= e(url('psychologist/psychologist-posts.php')) ?>" class="cc-sb-link <?= $activeNav === 'posts' ? 'active' : '' ?>" data-tooltip="Anonymous Posts">
+                <i class="bi bi-journal-text"></i><span class="cc-sb-label">Anonymous Posts</span>
+                <?php if ($newPostsBadge > 0): ?><span class="cc-sb-badge"><?= $newPostsBadge ?></span><?php endif; ?>
+            </a>
+            <a href="<?= e(url('psychologist/psychologist-replies.php')) ?>" class="cc-sb-link <?= $activeNav === 'replies' ? 'active' : '' ?>" data-tooltip="My Replies">
+                <i class="bi bi-chat-left-heart-fill"></i><span class="cc-sb-label">My Replies</span>
+            </a>
+            <a href="<?= e(url('psychologist/psychologist-appointments.php')) ?>" class="cc-sb-link <?= $activeNav === 'appointments' ? 'active' : '' ?>" data-tooltip="Appointments">
+                <i class="bi bi-calendar2-check-fill"></i><span class="cc-sb-label">Appointments</span>
+                <?php if ($pendingApptBadge > 0): ?><span class="cc-sb-badge warn"><?= $pendingApptBadge ?></span><?php endif; ?>
+            </a>
+            <a href="<?= e(url('psychologist/psychologist-notifications.php')) ?>" class="cc-sb-link <?= $activeNav === 'notifications' ? 'active' : '' ?>" data-tooltip="Notifications">
+                <i class="bi bi-bell-fill"></i><span class="cc-sb-label">Notifications</span>
+                <?php if ($unreadCount > 0): ?><span class="cc-sb-badge"><?= $unreadCount ?></span><?php endif; ?>
+            </a>
+
+            <span class="cc-sb-section">Account</span>
+            <a href="<?= e(url('psychologist/psychologist-profile.php')) ?>" class="cc-sb-link <?= $activeNav === 'profile' ? 'active' : '' ?>" data-tooltip="Profile">
+                <i class="bi bi-person-badge-fill"></i><span class="cc-sb-label">Profile</span>
+            </a>
+            <a href="<?= e(url('psychologist/psychologist-settings.php')) ?>" class="cc-sb-link <?= $activeNav === 'settings' ? 'active' : '' ?>" data-tooltip="Settings">
+                <i class="bi bi-gear"></i><span class="cc-sb-label">Settings</span>
+            </a>
+            <a href="<?= e(url('public/logout.php')) ?>" class="cc-sb-link logout" data-tooltip="Logout">
+                <i class="bi bi-box-arrow-right"></i><span class="cc-sb-label">Logout</span>
+            </a>
+        </nav>
+
+        <div class="cc-sb-shortcut">
+            <span>Toggle sidebar</span>
+            <span class="cc-kbd">Ctrl + B</span>
+        </div>
+
+        <div class="cc-sb-footer">
+            <img src="<?= e($avatar) ?>" alt="<?= e($user['first_name']) ?>">
+            <div class="cc-sb-footer-info">
+                <h4><?= e($user['first_name'] . ' ' . $user['last_name']) ?></h4>
+                <span><?= e($user['specialization'] ?: 'Psychologist') ?></span>
+            </div>
+        </div>
+    </aside>
+    <div class="mobile-overlay" id="mobileOverlay"></div>
+
+    <!-- Slim Top Bar -->
     <nav class="top-nav">
         <div class="nav-container">
             <div class="nav-left">
-                <a href="<?= e(url('psychologist/psychologist-dashboard.php')) ?>" class="nav-brand">
+                <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Open menu"><i class="bi bi-list"></i></button>
+                <a href="<?= e(url('psychologist/psychologist-dashboard.php')) ?>" class="cc-topbar-mobile-brand">
                     <img src="<?= e(asset('image/logo.png')) ?>" alt="CareConnect">
                     <span>CareConnect</span>
-                    <span class="portal-pill psych">Doctor</span>
                 </a>
-            </div>
-            <div class="nav-center">
-                <ul class="nav-links">
-                    <li><a href="<?= e(url('psychologist/psychologist-dashboard.php')) ?>" class="<?= $activeNav === 'dashboard' ? 'active' : '' ?>">Dashboard</a></li>
-                    <li><a href="<?= e(url('psychologist/psychologist-profile.php')) ?>" class="<?= $activeNav === 'profile' ? 'active' : '' ?>">Profile</a></li>
-                    <li><a href="<?= e(url('psychologist/psychologist-posts.php')) ?>" class="<?= $activeNav === 'posts' ? 'active' : '' ?>">Posts<?php if ($newPostsBadge > 0): ?> <span class="nav-badge"><?= $newPostsBadge ?></span><?php endif; ?></a></li>
-                    <li><a href="<?= e(url('psychologist/psychologist-replies.php')) ?>" class="<?= $activeNav === 'replies' ? 'active' : '' ?>">My Replies</a></li>
-                    <li><a href="<?= e(url('psychologist/psychologist-appointments.php')) ?>" class="<?= $activeNav === 'appointments' ? 'active' : '' ?>">Appointments<?php if ($pendingApptBadge > 0): ?> <span class="nav-badge"><?= $pendingApptBadge ?></span><?php endif; ?></a></li>
-                    <li><a href="<?= e(url('psychologist/psychologist-settings.php')) ?>" class="<?= $activeNav === 'settings' ? 'active' : '' ?>">Settings</a></li>
-                </ul>
+                <span class="cc-topbar-title"><?= e($pageTitle) ?></span>
             </div>
             <div class="nav-right">
                 <a href="<?= e(url('psychologist/psychologist-notifications.php')) ?>" class="nav-theme" title="Notifications" style="position:relative;text-decoration:none;">
@@ -70,37 +127,8 @@ $pendingApptBadge = (int)$stmtPa->fetchColumn();
                     </div>
                 </div>
             </div>
-            <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Open menu"><i class="bi bi-list"></i></button>
         </div>
     </nav>
-
-    <div class="mobile-sidebar" id="mobileSidebar">
-        <div class="mobile-sidebar-header">
-            <div class="mobile-brand">
-                <img src="<?= e(asset('image/logo.png')) ?>" alt="CareConnect">
-                <span>CareConnect</span>
-            </div>
-            <button class="mobile-sidebar-close" id="mobileSidebarClose" aria-label="Close menu"><i class="bi bi-x-lg"></i></button>
-        </div>
-        <ul class="mobile-sidebar-links">
-            <li><a href="<?= e(url('psychologist/psychologist-dashboard.php')) ?>" class="<?= $activeNav === 'dashboard' ? 'active' : '' ?>"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a></li>
-            <li><a href="<?= e(url('psychologist/psychologist-profile.php')) ?>" class="<?= $activeNav === 'profile' ? 'active' : '' ?>"><i class="bi bi-person-circle"></i> Profile</a></li>
-            <li><a href="<?= e(url('psychologist/psychologist-posts.php')) ?>" class="<?= $activeNav === 'posts' ? 'active' : '' ?>"><i class="bi bi-journal-text"></i> Posts<?php if ($newPostsBadge > 0): ?> <span class="badge"><?= $newPostsBadge ?></span><?php endif; ?></a></li>
-            <li><a href="<?= e(url('psychologist/psychologist-replies.php')) ?>" class="<?= $activeNav === 'replies' ? 'active' : '' ?>"><i class="bi bi-chat-left-heart"></i> My Replies</a></li>
-            <li><a href="<?= e(url('psychologist/psychologist-appointments.php')) ?>" class="<?= $activeNav === 'appointments' ? 'active' : '' ?>"><i class="bi bi-calendar2-check"></i> Appointments<?php if ($pendingApptBadge > 0): ?> <span class="badge"><?= $pendingApptBadge ?></span><?php endif; ?></a></li>
-            <li><a href="<?= e(url('psychologist/psychologist-notifications.php')) ?>" class="<?= $activeNav === 'notifications' ? 'active' : '' ?>"><i class="bi bi-bell"></i> Notifications<?php if ($unreadCount > 0): ?> <span class="badge"><?= $unreadCount ?></span><?php endif; ?></a></li>
-            <li><a href="<?= e(url('psychologist/psychologist-settings.php')) ?>" class="<?= $activeNav === 'settings' ? 'active' : '' ?>"><i class="bi bi-gear"></i> Settings</a></li>
-            <li><a href="<?= e(url('public/logout.php')) ?>" class="logout-item"><i class="bi bi-box-arrow-right"></i> Logout</a></li>
-        </ul>
-        <div class="mobile-sidebar-footer">
-            <img src="<?= e($avatar) ?>" alt="<?= e($user['first_name']) ?>">
-            <div>
-                <h4><?= e($user['first_name'] . ' ' . $user['last_name']) ?></h4>
-                <span><?= e($user['specialization'] ?: 'Psychologist') ?></span>
-            </div>
-        </div>
-    </div>
-    <div class="mobile-overlay" id="mobileOverlay"></div>
 
     <main class="main-content">
         <?= render_flashes() ?>

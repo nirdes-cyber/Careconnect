@@ -69,19 +69,17 @@ function require_role(string|array $roles): array
     return $user;
 }
 
-function login_throttle_file(string $email): string
+function login_throttle_file(string $scopeKey): string
 {
     $dir = CACHE_DIR . DIRECTORY_SEPARATOR . 'login_attempts';
     if (!is_dir($dir)) {
         @mkdir($dir, 0775, true);
     }
-    $key = hash('sha256', client_ip() . '|' . strtolower(trim($email)));
-    return $dir . DIRECTORY_SEPARATOR . $key . '.json';
+    return $dir . DIRECTORY_SEPARATOR . hash('sha256', $scopeKey) . '.json';
 }
 
-function login_is_locked(string $email): ?int
+function login_throttle_check_file(string $file): ?int
 {
-    $file = login_throttle_file($email);
     if (!is_file($file)) {
         return null;
     }
@@ -90,28 +88,69 @@ function login_is_locked(string $email): ?int
         return null;
     }
     $lockedUntil = (int)($data['locked_until'] ?? 0);
-    if ($lockedUntil > time()) {
-        return $lockedUntil - time();
+    return ($lockedUntil > time()) ? ($lockedUntil - time()) : null;
+}
+
+function login_throttle_record_file(string $file, int $maxAttempts): void
+{
+    $fp = @fopen($file, 'c+');
+    if (!$fp) {
+        return;
+    }
+    if (flock($fp, LOCK_EX)) {
+        $raw = stream_get_contents($fp);
+        $now = time();
+        $data = $raw ? (json_decode($raw, true) ?: []) : [];
+        $attempts = array_filter((array)($data['attempts'] ?? []), fn($ts) => (int)$ts > ($now - LOGIN_LOCKOUT_SECONDS));
+        $attempts[] = $now;
+        $lockedUntil = count($attempts) >= $maxAttempts ? ($now + LOGIN_LOCKOUT_SECONDS) : 0;
+        ftruncate($fp, 0);
+        rewind($fp);
+        fwrite($fp, (string)json_encode(['attempts' => array_values($attempts), 'locked_until' => $lockedUntil]));
+        fflush($fp);
+        flock($fp, LOCK_UN);
+    }
+    fclose($fp);
+}
+
+function login_is_locked(string $email): ?int
+{
+    $normEmail = strtolower(trim($email));
+    $ip = client_ip();
+    $checks = [
+        login_throttle_file('pair|' . $ip . '|' . $normEmail),
+        login_throttle_file('acct|' . $normEmail),
+        login_throttle_file('ip|' . $ip),
+    ];
+    foreach ($checks as $f) {
+        $wait = login_throttle_check_file($f);
+        if ($wait !== null) {
+            return $wait;
+        }
     }
     return null;
 }
 
 function login_record_failure(string $email): void
 {
-    $file = login_throttle_file($email);
-    $now = time();
-    $data = is_file($file) ? (json_decode((string)@file_get_contents($file), true) ?: []) : [];
-    $attempts = array_filter((array)($data['attempts'] ?? []), fn($ts) => (int)$ts > ($now - LOGIN_LOCKOUT_SECONDS));
-    $attempts[] = $now;
-    $lockedUntil = count($attempts) >= LOGIN_MAX_ATTEMPTS ? ($now + LOGIN_LOCKOUT_SECONDS) : 0;
-    @file_put_contents($file, json_encode(['attempts' => array_values($attempts), 'locked_until' => $lockedUntil]), LOCK_EX);
+    $normEmail = strtolower(trim($email));
+    $ip = client_ip();
+    login_throttle_record_file(login_throttle_file('pair|' . $ip . '|' . $normEmail), LOGIN_MAX_ATTEMPTS);
+    login_throttle_record_file(login_throttle_file('acct|' . $normEmail), LOGIN_MAX_ATTEMPTS * 2);
+    login_throttle_record_file(login_throttle_file('ip|' . $ip), LOGIN_MAX_ATTEMPTS * 4);
 }
 
 function login_clear_failures(string $email): void
 {
-    $file = login_throttle_file($email);
-    if (is_file($file)) {
-        @unlink($file);
+    $normEmail = strtolower(trim($email));
+    $ip = client_ip();
+    foreach ([
+        login_throttle_file('pair|' . $ip . '|' . $normEmail),
+        login_throttle_file('acct|' . $normEmail),
+    ] as $file) {
+        if (is_file($file)) {
+            @unlink($file);
+        }
     }
 }
 
@@ -132,7 +171,11 @@ function attempt_login(string $email, string $password): array
     $stmt->execute([$email]);
     $user = $stmt->fetch();
 
-    if (!$user || !password_verify($password, $user['password_hash'])) {
+    $dummyHash = '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi';
+    $pwHash = $user ? (string)$user['password_hash'] : $dummyHash;
+    $pwOk = password_verify($password, $pwHash);
+
+    if (!$user || !$pwOk) {
         login_record_failure($email);
         app_log('warning', 'Failed login attempt for email: ' . $email);
         return ['ok' => false, 'error' => 'Invalid email or password.'];

@@ -24,29 +24,84 @@ $adminUnreadNotifs = unread_notification_count((int)$user['id']);
     <?php foreach ($extraCss as $css): ?>
         <link rel="stylesheet" href="<?= e(asset($css)) ?>">
     <?php endforeach; ?>
-    <link rel="stylesheet" href="<?= e(asset('css/careconnect-app.css')) ?>?v=2.0">
-    <link rel="stylesheet" href="<?= e(asset('css/careconnect-ui-v2.css')) ?>?v=2.0">
+    <link rel="stylesheet" href="<?= e(asset('css/careconnect-app.css')) ?>?v=3.0">
+    <link rel="stylesheet" href="<?= e(asset('css/careconnect-ui-v2.css')) ?>?v=3.1">
     <link rel="icon" href="<?= e(asset('image/logo.png')) ?>" type="image/png">
 </head>
-<body>
+<body class="has-sidebar">
+<script>try{if(localStorage.getItem('careconnect-sidebar-collapsed')==='1'&&window.innerWidth>1024){document.body.classList.add('sidebar-collapsed');}if(localStorage.getItem('careconnect-theme')==='dark'){document.body.classList.add('dark-mode');}}catch(e){}</script>
+
+    <!-- Collapsible Left Sidebar (Desktop icon-only via Ctrl+B / Mobile slide-over drawer) -->
+    <aside class="cc-sidebar" id="mobileSidebar" aria-label="Admin navigation">
+        <div class="cc-sb-header">
+            <a href="<?= e(url('admin/admin-dashboard.php')) ?>" class="cc-sb-brand">
+                <img src="<?= e(asset('image/logo.png')) ?>" alt="CareConnect">
+                <span class="cc-sb-brand-text">CareConnect <span class="portal-pill admin">Admin</span></span>
+            </a>
+            <button type="button" class="cc-sb-toggle" id="sidebarToggleBtn" title="Collapse sidebar (Ctrl+B)" aria-label="Toggle sidebar">
+                <i class="bi bi-layout-sidebar-inset"></i>
+            </button>
+            <button type="button" class="cc-sb-close" id="mobileSidebarClose" aria-label="Close menu"><i class="bi bi-x-lg"></i></button>
+        </div>
+
+        <nav class="cc-sb-nav">
+            <span class="cc-sb-section">Management</span>
+            <a href="<?= e(url('admin/admin-dashboard.php')) ?>" class="cc-sb-link <?= $activeNav === 'dashboard' ? 'active' : '' ?>" data-tooltip="Dashboard">
+                <i class="bi bi-grid-1x2-fill"></i><span class="cc-sb-label">Dashboard</span>
+            </a>
+            <a href="<?= e(url('admin/admin-users.php')) ?>" class="cc-sb-link <?= $activeNav === 'users' ? 'active' : '' ?>" data-tooltip="Users">
+                <i class="bi bi-people-fill"></i><span class="cc-sb-label">Users</span>
+            </a>
+            <a href="<?= e(url('admin/admin-psychologists.php')) ?>" class="cc-sb-link <?= $activeNav === 'psychologists' ? 'active' : '' ?>" data-tooltip="Psychologists">
+                <i class="bi bi-person-badge-fill"></i><span class="cc-sb-label">Psychologists</span>
+                <?php if ($pendingPsychCount > 0): ?><span class="cc-sb-badge warn"><?= $pendingPsychCount ?></span><?php endif; ?>
+            </a>
+            <a href="<?= e(url('admin/admin-posts.php')) ?>" class="cc-sb-link <?= $activeNav === 'posts' ? 'active' : '' ?>" data-tooltip="Posts & Moderation">
+                <i class="bi bi-shield-exclamation"></i><span class="cc-sb-label">Posts &amp; Moderation</span>
+                <?php if ($openReportsCount > 0): ?><span class="cc-sb-badge"><?= $openReportsCount ?></span><?php endif; ?>
+            </a>
+            <a href="<?= e(url('admin/admin-reports.php')) ?>" class="cc-sb-link <?= $activeNav === 'reports' ? 'active' : '' ?>" data-tooltip="Reports">
+                <i class="bi bi-bar-chart-fill"></i><span class="cc-sb-label">Reports</span>
+            </a>
+            <a href="<?= e(url('admin/admin-notifications.php')) ?>" class="cc-sb-link <?= $activeNav === 'notifications' ? 'active' : '' ?>" data-tooltip="Notifications">
+                <i class="bi bi-bell-fill"></i><span class="cc-sb-label">Notifications</span>
+                <?php if ($adminUnreadNotifs > 0): ?><span class="cc-sb-badge"><?= $adminUnreadNotifs ?></span><?php endif; ?>
+            </a>
+
+            <span class="cc-sb-section">System</span>
+            <a href="<?= e(url('admin/admin-settings.php')) ?>" class="cc-sb-link <?= $activeNav === 'settings' ? 'active' : '' ?>" data-tooltip="Settings">
+                <i class="bi bi-gear-fill"></i><span class="cc-sb-label">Settings</span>
+            </a>
+            <a href="<?= e(url('public/logout.php')) ?>" class="cc-sb-link logout" data-tooltip="Logout">
+                <i class="bi bi-box-arrow-right"></i><span class="cc-sb-label">Logout</span>
+            </a>
+        </nav>
+
+        <div class="cc-sb-shortcut">
+            <span>Toggle sidebar</span>
+            <span class="cc-kbd">Ctrl + B</span>
+        </div>
+
+        <div class="cc-sb-footer">
+            <img src="<?= e($avatar) ?>" alt="Admin">
+            <div class="cc-sb-footer-info">
+                <h4><?= e($user['first_name'] . ' ' . $user['last_name']) ?></h4>
+                <span>Administrator</span>
+            </div>
+        </div>
+    </aside>
+    <div class="mobile-overlay" id="mobileOverlay"></div>
+
+    <!-- Slim Top Bar -->
     <nav class="top-nav">
         <div class="nav-container">
             <div class="nav-left">
-                <a href="<?= e(url('admin/admin-dashboard.php')) ?>" class="nav-brand">
+                <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Open menu"><i class="bi bi-list"></i></button>
+                <a href="<?= e(url('admin/admin-dashboard.php')) ?>" class="cc-topbar-mobile-brand">
                     <img src="<?= e(asset('image/logo.png')) ?>" alt="CareConnect">
                     <span>CareConnect</span>
-                    <span class="portal-pill admin">Admin</span>
                 </a>
-            </div>
-            <div class="nav-center">
-                <ul class="nav-links">
-                    <li><a href="<?= e(url('admin/admin-dashboard.php')) ?>" class="<?= $activeNav === 'dashboard' ? 'active' : '' ?>">Dashboard</a></li>
-                    <li><a href="<?= e(url('admin/admin-users.php')) ?>" class="<?= $activeNav === 'users' ? 'active' : '' ?>">Users</a></li>
-                    <li><a href="<?= e(url('admin/admin-psychologists.php')) ?>" class="<?= $activeNav === 'psychologists' ? 'active' : '' ?>">Psychologists<?php if ($pendingPsychCount > 0): ?> <span class="cc-badge cc-badge-pending"><?= $pendingPsychCount ?></span><?php endif; ?></a></li>
-                    <li><a href="<?= e(url('admin/admin-posts.php')) ?>" class="<?= $activeNav === 'posts' ? 'active' : '' ?>">Posts<?php if ($openReportsCount > 0): ?> <span class="cc-badge cc-badge-flagged"><?= $openReportsCount ?></span><?php endif; ?></a></li>
-                    <li><a href="<?= e(url('admin/admin-reports.php')) ?>" class="<?= $activeNav === 'reports' ? 'active' : '' ?>">Reports</a></li>
-                    <li><a href="<?= e(url('admin/admin-settings.php')) ?>" class="<?= $activeNav === 'settings' ? 'active' : '' ?>">Settings</a></li>
-                </ul>
+                <span class="cc-topbar-title"><?= e($pageTitle) ?></span>
             </div>
             <div class="nav-right">
                 <a href="<?= e(url('admin/admin-notifications.php')) ?>" class="nav-theme" title="Notifications" style="position:relative;text-decoration:none;">
@@ -66,38 +121,8 @@ $adminUnreadNotifs = unread_notification_count((int)$user['id']);
                     </div>
                 </div>
             </div>
-            <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Open menu"><i class="bi bi-list"></i></button>
         </div>
     </nav>
-
-    <div class="mobile-sidebar" id="mobileSidebar">
-        <div class="mobile-sidebar-header">
-            <div class="mobile-brand">
-                <img src="<?= e(asset('image/logo.png')) ?>" alt="CareConnect">
-                <span>CareConnect</span>
-                <span class="admin-badge-sm">Admin</span>
-            </div>
-            <button class="mobile-sidebar-close" id="mobileSidebarClose" aria-label="Close menu"><i class="bi bi-x-lg"></i></button>
-        </div>
-        <ul class="mobile-sidebar-links">
-            <li><a href="<?= e(url('admin/admin-dashboard.php')) ?>" class="<?= $activeNav === 'dashboard' ? 'active' : '' ?>"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a></li>
-            <li><a href="<?= e(url('admin/admin-users.php')) ?>" class="<?= $activeNav === 'users' ? 'active' : '' ?>"><i class="bi bi-people"></i> Users</a></li>
-            <li><a href="<?= e(url('admin/admin-psychologists.php')) ?>" class="<?= $activeNav === 'psychologists' ? 'active' : '' ?>"><i class="bi bi-person-badge"></i> Psychologists</a></li>
-            <li><a href="<?= e(url('admin/admin-posts.php')) ?>" class="<?= $activeNav === 'posts' ? 'active' : '' ?>"><i class="bi bi-journal-text"></i> Posts &amp; Moderation</a></li>
-            <li><a href="<?= e(url('admin/admin-reports.php')) ?>" class="<?= $activeNav === 'reports' ? 'active' : '' ?>"><i class="bi bi-bar-chart"></i> Reports</a></li>
-            <li><a href="<?= e(url('admin/admin-notifications.php')) ?>" class="<?= $activeNav === 'notifications' ? 'active' : '' ?>"><i class="bi bi-bell"></i> Notifications<?php if ($adminUnreadNotifs > 0): ?> <span class="badge"><?= $adminUnreadNotifs ?></span><?php endif; ?></a></li>
-            <li><a href="<?= e(url('admin/admin-settings.php')) ?>" class="<?= $activeNav === 'settings' ? 'active' : '' ?>"><i class="bi bi-gear"></i> Settings</a></li>
-            <li><a href="<?= e(url('public/logout.php')) ?>" class="logout-item"><i class="bi bi-box-arrow-right"></i> Logout</a></li>
-        </ul>
-        <div class="mobile-sidebar-footer">
-            <img src="<?= e($avatar) ?>" alt="Admin">
-            <div>
-                <h4><?= e($user['first_name'] . ' ' . $user['last_name']) ?></h4>
-                <span>Administrator</span>
-            </div>
-        </div>
-    </div>
-    <div class="mobile-overlay" id="mobileOverlay"></div>
 
     <main class="main-content">
         <?= render_flashes() ?>

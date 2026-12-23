@@ -20,6 +20,11 @@ storage/cache/*
 *.sqlite-wal
 *.sqlite-shm
 *.log
+*.pem
+*.key
+*.crt
+*.zip
+*.tar.gz
 
 # Dependencies & Build Artifacts
 /vendor/

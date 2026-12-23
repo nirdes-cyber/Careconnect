@@ -57,6 +57,9 @@ $mStmt = $pdo->prepare('SELECT id, sender_role, message, is_read, created_at FRO
 $mStmt->execute([$apptId]);
 $messages = $mStmt->fetchAll();
 $lastMsgId = $messages ? (int)end($messages)['id'] : 0;
+$wsToken = ($canSend && WS_ENABLED)
+    ? ws_issue_chat_token($uid, 'user', $apptId, (string)$appt['booking_code'], (bool)$appt['is_anonymous'])
+    : null;
 
 $pageTitle = 'Session Chat';
 $activeNav = 'appointments';
@@ -74,12 +77,13 @@ require __DIR__ . '/../../includes/layouts/user_header.php';
                         <?= e($appt['session_type']) ?> &bull; <?= e(format_date($appt['appointment_date'])) ?> <?= e($appt['appointment_time']) ?>
                     </div>
                 </div>
-                <div style="display:flex;gap:8px;align-items:center;">
+                <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
                     <?php if ($appt['is_anonymous']): ?>
                         <span class="cc-badge cc-badge-anon"><i class="bi bi-incognito"></i> Identity Hidden</span>
                     <?php endif; ?>
                     <?php if ($canSend): ?>
-                        <span class="cc-badge cc-badge-verified" title="Auto-syncing every 2 seconds"><i class="bi bi-broadcast"></i> Live</span>
+                        <span class="cc-badge cc-badge-public" id="peerPresenceBadge" hidden>Peer Offline</span>
+                        <span class="cc-badge cc-badge-new" id="wsStatusBadge" title="Real-time WebSocket with automatic polling fallback"><i class="bi bi-broadcast"></i> <span id="wsStatusText">Live Sync</span></span>
                     <?php endif; ?>
                     <span class="cc-badge cc-badge-<?= e($appt['status']) ?>"><?= e(ucfirst($appt['status'])) ?></span>
                 </div>
@@ -93,8 +97,8 @@ require __DIR__ . '/../../includes/layouts/user_header.php';
                         <p>Start your confidential counseling conversation safely inside CareConnect. Your personal identity stays hidden.</p>
                     </div>
                 <?php else: foreach ($messages as $m): $mine = ($m['sender_role'] === 'user'); ?>
-                    <div class="cc-msg <?= $mine ? 'cc-msg-mine' : 'cc-msg-peer' ?>">
-                        <div style="white-space:pre-line;"><?= e($m['message']) ?></div>
+                    <div class="cc-msg <?= $mine ? 'cc-msg-mine' : 'cc-msg-peer' ?>" data-msg-id="<?= (int)$m['id'] ?>">
+                        <div style="white-space:pre-wrap;"><?= e($m['message']) ?></div>
                         <div class="cc-msg-meta">
                             <span><?= $mine ? 'You' : e($appt['psych_first']) ?></span>
                             <span><?= e(time_ago($m['created_at'])) ?><?= $mine && $m['is_read'] ? ' &bull; Read' : '' ?></span>
@@ -102,6 +106,9 @@ require __DIR__ . '/../../includes/layouts/user_header.php';
                     </div>
                 <?php endforeach; endif; ?>
             </div>
+
+            <div id="ccTypingIndicator" class="cc-typing-indicator" hidden></div>
+            <div id="ccWsError" class="cc-alert cc-alert-error" style="margin:0 16px 8px;padding:8px 12px;font-size:0.82rem;" hidden></div>
 
             <?php if ($canSend): ?>
                 <form method="POST" class="cc-chat-composer">
@@ -115,50 +122,16 @@ require __DIR__ . '/../../includes/layouts/user_header.php';
                 </div>
             <?php endif; ?>
         </div>
-        <script>
-        document.addEventListener('DOMContentLoaded', function () {
-            var stream = document.getElementById('chatStream');
-            if (!stream) return;
-            stream.scrollTop = stream.scrollHeight;
-            <?php if ($canSend): ?>
-            var lastId = <?= (int)$lastMsgId ?>;
-            var pollUrl = <?= json_encode(url('dashboard/userdash/session-chat-poll.php?id=' . $apptId)) ?>;
-            var peerLabel = <?= json_encode($appt['psych_first']) ?>;
-            function poll() {
-                if (document.hidden) return;
-                fetch(pollUrl + '&after=' + lastId, { credentials: 'same-origin' })
-                    .then(function (r) { return r.ok ? r.json() : null; })
-                    .then(function (data) {
-                        if (!data || !data.ok || !Array.isArray(data.messages) || data.messages.length === 0) return;
-                        var empty = stream.querySelector('.cc-empty-state');
-                        if (empty) empty.remove();
-                        data.messages.forEach(function (m) {
-                            if (m.id <= lastId) return;
-                            lastId = m.id;
-                            var mine = m.sender_role === 'user';
-                            var bubble = document.createElement('div');
-                            bubble.className = 'cc-msg ' + (mine ? 'cc-msg-mine' : 'cc-msg-peer');
-                            var body = document.createElement('div');
-                            body.style.whiteSpace = 'pre-line';
-                            body.textContent = m.message;
-                            var meta = document.createElement('div');
-                            meta.className = 'cc-msg-meta';
-                            var who = document.createElement('span');
-                            who.textContent = mine ? 'You' : peerLabel;
-                            var when = document.createElement('span');
-                            when.textContent = m.time_label;
-                            meta.appendChild(who);
-                            meta.appendChild(when);
-                            bubble.appendChild(body);
-                            bubble.appendChild(meta);
-                            stream.appendChild(bubble);
-                        });
-                        stream.scrollTop = stream.scrollHeight;
-                    })
-                    .catch(function () {});
-            }
-            setInterval(poll, 2000);
-            <?php endif; ?>
-        });
-        </script>
+        <?php if ($canSend): ?>
+        <div id="ccChatConfig" hidden
+             data-can-send="1"
+             data-ws-enabled="<?= ($wsToken !== null) ? '1' : '0' ?>"
+             data-ws-url="<?= e(WS_PUBLIC_URL) ?>"
+             data-ws-token="<?= e($wsToken ?? '') ?>"
+             data-poll-url="<?= e(url('dashboard/userdash/session-chat-poll.php?id=' . $apptId)) ?>"
+             data-role="user"
+             data-peer-label="<?= e($appt['psych_first']) ?>"
+             data-last-id="<?= (int)$lastMsgId ?>"></div>
+        <script src="<?= e(asset('js/careconnect-ws-chat.js')) ?>?v=3.1"></script>
+        <?php endif; ?>
 <?php require __DIR__ . '/../../includes/layouts/user_footer.php'; ?>

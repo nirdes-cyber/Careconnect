@@ -6,6 +6,52 @@ document.addEventListener('DOMContentLoaded', function () {
     var sidebar = document.getElementById('mobileSidebar');
     var overlay = document.getElementById('mobileOverlay');
 
+    var sidebarToggleBtn = document.getElementById('sidebarToggleBtn');
+    var sidebarKey = 'careconnect-sidebar-collapsed';
+
+    function safeStorageGet(k) {
+        try { return localStorage.getItem(k); } catch (err) { return null; }
+    }
+    function safeStorageSet(k, v) {
+        try { localStorage.setItem(k, v); } catch (err) {}
+    }
+    function setSidebarCollapsed(collapsed) {
+        document.body.classList.toggle('sidebar-collapsed', collapsed);
+        safeStorageSet(sidebarKey, collapsed ? '1' : '0');
+        if (sidebarToggleBtn) {
+            sidebarToggleBtn.setAttribute('aria-pressed', collapsed ? 'true' : 'false');
+            sidebarToggleBtn.setAttribute('title', collapsed ? 'Expand sidebar (Ctrl+B)' : 'Collapse sidebar (Ctrl+B)');
+        }
+    }
+    function toggleSidebarCollapsed() {
+        setSidebarCollapsed(!document.body.classList.contains('sidebar-collapsed'));
+    }
+
+    if (document.body.classList.contains('has-sidebar')) {
+        setSidebarCollapsed(safeStorageGet(sidebarKey) === '1');
+    }
+    if (sidebarToggleBtn) {
+        sidebarToggleBtn.addEventListener('click', function (e) {
+            e.preventDefault();
+            toggleSidebarCollapsed();
+        });
+    }
+
+    // Keyboard shortcut: Ctrl+B (or Cmd+B on Mac) toggles icon-only sidebar on desktop
+    document.addEventListener('keydown', function (e) {
+        if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key && e.key.toLowerCase() === 'b') {
+            if (!document.body.classList.contains('has-sidebar')) return;
+            var tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
+            if (tag === 'TEXTAREA' || (tag === 'INPUT' && /^(text|email|password|search|url)$/i.test(e.target.type || ''))) {
+                return;
+            }
+            if (window.innerWidth > 1024) {
+                e.preventDefault();
+                toggleSidebarCollapsed();
+            }
+        }
+    });
+
     function openSidebar() {
         if (sidebar) sidebar.classList.add('open');
         if (overlay) overlay.classList.add('active');
@@ -19,6 +65,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (menuBtn) menuBtn.addEventListener('click', function (e) { e.preventDefault(); openSidebar(); });
     if (closeBtn) closeBtn.addEventListener('click', function (e) { e.preventDefault(); closeSidebar(); });
     if (overlay) overlay.addEventListener('click', closeSidebar);
+    window.addEventListener('resize', function () { if (window.innerWidth > 1024) closeSidebar(); });
     var profileBtn = document.getElementById('navProfileBtn');
     var dropdown = document.getElementById('navDropdown');
     var pubMenuBtn = document.getElementById('menu-btn');

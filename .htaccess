@@ -16,7 +16,7 @@ Options -Indexes -MultiViews
 </FilesMatch>
 
 # Block access to sensitive file extensions
-<FilesMatch "\.(env|sql|sqlite|sqlite-wal|sqlite-shm|log|ini|bak|swp|md|json|lock|yaml|yml)$">
+<FilesMatch "\.(env|sql|sqlite|sqlite-wal|sqlite-shm|log|ini|bak|swp|md|json|lock|yaml|yml|pem|key|crt|phar|zip|tar|gz|conf)$">
   <IfModule mod_authz_core.c>
     Require all denied
   </IfModule>
@@ -29,7 +29,7 @@ Options -Indexes -MultiViews
 # Block direct HTTP access to internal PHP directories and legacy prototype
 <IfModule mod_rewrite.c>
   RewriteEngine On
-  RewriteRule ^(config|includes|database|tests|storage|uploads|HealLink)(/|$) - [F,L,NC]
+  RewriteRule ^(config|includes|database|tests|storage|uploads|websocket|HealLink)(/|$) - [F,L,NC]
 </IfModule>
 
 # Security Headers

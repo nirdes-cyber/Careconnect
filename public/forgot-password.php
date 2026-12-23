@@ -35,7 +35,17 @@ if (is_post()) {
             )->execute([(int)$target['id'], $tokenHash, $expiresAt, client_ip()]);
 
             $resetPath = 'public/reset-password.php?token=' . urlencode($rawToken);
-            $fullResetUrl = (isset($_SERVER['HTTP_HOST']) ? ((empty($_SERVER['HTTPS']) ? 'http://' : 'https://') . $_SERVER['HTTP_HOST']) : '') . url($resetPath);
+            $configuredAppUrl = rtrim(cc_env('APP_URL', ''), '/');
+            if ($configuredAppUrl !== '' && preg_match('#^https?://#i', $configuredAppUrl)) {
+                $baseOrigin = parse_url($configuredAppUrl, PHP_URL_SCHEME) . '://' . parse_url($configuredAppUrl, PHP_URL_HOST)
+                    . (($p = parse_url($configuredAppUrl, PHP_URL_PORT)) ? ':' . $p : '');
+                $fullResetUrl = $baseOrigin . url($resetPath);
+            } else {
+                $rawHost = (string)($_SERVER['HTTP_HOST'] ?? 'localhost');
+                $safeHost = preg_match('/^[a-zA-Z0-9.\-]+(:\d{1,5})?$/', $rawHost) ? $rawHost : 'localhost';
+                $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https://' : 'http://';
+                $fullResetUrl = $scheme . $safeHost . url($resetPath);
+            }
             send_app_email(
                 (string)$target['email'],
                 'CareConnect Password Reset Request',

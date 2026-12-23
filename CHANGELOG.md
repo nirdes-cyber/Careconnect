@@ -4,6 +4,46 @@ All notable changes to **CareConnect: Anonymous Mental Health Support and Counse
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [3.1.0] — 2026-12-23
+
+### Security & Hardening
+- **WebSocket Daemon Hardening (`websocket/server.php`, `assets/js/careconnect-ws-chat.js`):** Switched browser authentication to first-frame JSON `{type:"auth", token}` (no bearer token in URL/logs); enforced exact-port `Origin` matching (anti-CSWSH) + `--allow-no-origin` test-only flag; live `JOIN users` check requiring active account & verified psychologist status; RFC 6455 masking/FIN/RSV frame enforcement; global (`200`) & per-IP (`20`) connection caps; per-user chat & typing rate limits; room-switch re-auth block; `db(true)` MySQL reconnect helper.
+- **Auth & Config Hardening:** Fail-closed `!APP_DEBUG` error handler (`includes/bootstrap.php`), conditional HSTS header, strict key separation for `WS_SHARED_SECRET` + `SESSION_SECURE` default `true` in production (`config/config.php`), atomic `flock()` multi-scope login rate limiting (pair/account/IP) + timing-safe dummy bcrypt verification (`includes/auth.php`), sanitized password-reset host URL (`public/forgot-password.php`), unverified doctor badge gate (`includes/layouts/psych_header.php`), and expanded `.htaccess`/`.gitignore` deny rules.
+
+### Fixed (UX & Messaging Bugs)
+- Draft-preserving `try/catch` WS send, safe reconnect resetting only on `authenticated`, `online`/`visibilitychange` retry, typing auto-expiry & clear on disconnect/blur/empty input, Nepali IME `isComposing` Enter guard, whitespace submit guard, `inFlight` poll lock + stop on 401/403/404 + live `completed` session lock.
+- Fixed wide-screen `1220px` alignment for `.cc-welcome-strip`/`.cc-quick-pill-bar`/`.cc-helpline-flat`, mobile chat header badge wrapping, `pre-wrap` message rendering, `overflow-wrap: anywhere`, dark-mode danger icon contrast, `:focus-visible` mood outline, `rescheduled` session sort priority, Admin `Report Resolution` zero state, and `Clear Search` empty state.
+
+## [3.0.0] — 2026-12-23
+
+### Added
+- **Real-Time WebSocket Messaging (Doctor ↔ User):** Added zero-dependency pure PHP RFC 6455 WebSocket server (`websocket/server.php`, `websocket/start-ws.bat`, `websocket/.htaccess`), HMAC-SHA256 short-lived token helper (`includes/ws_token.php`), and browser client (`assets/js/careconnect-ws-chat.js`) with live typing indicators, peer online/offline presence, instant DB-persisted delivery, strict anonymity, CSWSH Origin protection, IDOR room verification, rate limiting, and seamless fallback to 2-second JSON polling when WS is offline.
+- **Load Balancer Health Endpoint & Stress Test:** Added `public/health.php` (minimal non-sensitive JSON status with optional bearer-token diagnostics via `HEALTH_CHECK_TOKEN`), `tests/load_test.php` (dual-node round-robin concurrency test), and `tests/test_websocket.php` (WebSocket security, anonymity, and IDOR E2E test).
+- **Hardened `.env` Secrets Management:** Added `APP_KEY`, `WS_SHARED_SECRET`, `WS_ENABLED`, `WS_HOST`, `WS_PORT`, `WS_PUBLIC_URL`, `WS_TOKEN_TTL`, `WS_ALLOWED_ORIGINS`, `SESSION_SAMESITE`, `SESSION_IDLE_TIMEOUT`, `HEALTH_CHECK_TOKEN`, and `MAIL_*` placeholders to `.env.example` and generated 256-bit local secrets inside `.env`. Blocked `websocket/` in root `.htaccess` and via `websocket/.htaccess`.
+
+### Changed
+- **Distinct Clean Flat `v3.0` Dashboards:** Redesigned **User** (sanctuary indigo accent, wellness progress bar, quick pills, direct `Private Chat` links), **Psychologist** (clinical teal accent, priority triage queue, `Chat` / `Transcript` shortcuts, helpful impact bar), and **Admin** (executive ops slate accent, platform health snapshot bars, health JSON link, pending verification queue & audit feed) while keeping the flat shadow-free design system (`?v=3.0`).
+
+## [2.2.0] — 2026-12-23
+
+### Changed
+- **Clean Flat Design (Removed Heavy CSS Shadows):** Stripped heavy colored glow and drop-shadow effects across all icons (including KPI icon boxes), cards, hero banners, sidebar/nav items, badges, buttons, chat bubbles, and public/auth cards in `careconnect-ui-v2.css`, `careconnect-public-v2.css`, and `careconnect-app.css` (`?v=2.2`). Replaced elevation shadows with crisp `1px` borders for a simpler, calmer look while keeping minimal neutral depth on floating modals, dropdowns, tooltips, and mobile overlays.
+
+## [2.1.0] — 2026-12-23
+
+### Added
+- **Unified Collapsible Left Sidebar (`Ctrl + B`):** Converted horizontal navigation bars across **User**, **Doctor (Psychologist)**, and **Admin** portals into a fixed left sidebar (`260px` expanded ↔ `76px` icon-only collapsed).
+  - Toggle anytime via **`Ctrl + B`** (`Cmd + B` on Mac) or the sidebar header collapse button; state persists smoothly across page loads in `localStorage` with zero layout flash.
+  - Collapsed icon-only mode displays centered icons, corner notification/pending badges, and crisp hover tooltips (`data-tooltip`).
+  - Replaced heavy top nav links with a minimal slim top bar (page title + bell badge + theme toggle + avatar dropdown).
+  - On mobile (`<= 1024px`), the sidebar becomes a smooth `100dvh` slide-over drawer opened by `#mobileMenuBtn`, paired with the floating bottom tab bar.
+  - Updated `careconnect-live.js` to silently sync sidebar badges every 2 seconds without disturbing collapse/open state.
+
+### Fixed
+- **Sidebar Header Role Pill Clipping:** Stacked the `MEMBER` / `DOCTOR` / `ADMIN` pill cleanly beneath the `CareConnect` wordmark in `.cc-sb-brand-text` so it never truncates beside the collapse/close buttons on desktop (`260px`) or mobile (`274px`).
+- **Mobile Filter Bar Vertical Stretch (`<= 480px`):** Fixed `.filter-group select` / `.btn-filter` height bug caused by `flex: 1 1 120px` in column flex mode on `admin-users.php`, keeping stacked controls crisp at `42px` height.
+- Bumped `careconnect-ui-v2.css` cache-buster to `?v=2.1.1`.
+
 ## [2.0.0] — 2026-12-23
 
 ### Added
