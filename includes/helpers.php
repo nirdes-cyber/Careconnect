@@ -445,3 +445,39 @@ function render_pagination(array $meta, string $basePath): string
     $html .= '</div></nav>';
     return $html;
 }
+
+/**
+ * Masks internal moderation/care flag statuses from user-facing pages so members
+ * never feel judged or discouraged from sharing openly.
+ * @return array{class: string, label: string}
+ */
+function cc_user_visible_post_status(string $status): array
+{
+    if (in_array($status, ['flagged', 'hidden'], true)) {
+        return ['class' => 'pending', 'label' => 'Pending'];
+    }
+    return ['class' => $status, 'label' => ucfirst($status)];
+}
+
+/**
+ * Recalculates and stores the doctor's average star rating from doctor_ratings.
+ */
+function cc_refresh_doctor_rating(int $doctorId): float
+{
+    $st = db()->prepare('SELECT AVG(rating) FROM doctor_ratings WHERE psychologist_id = ?');
+    $st->execute([$doctorId]);
+    $avg = round((float)($st->fetchColumn() ?: 0), 2);
+    db()->prepare('UPDATE users SET rating = ? WHERE id = ?')->execute([$avg, $doctorId]);
+    return $avg;
+}
+
+function cc_clinical_flag_labels(): array
+{
+    return [
+        'Needs Follow-Up',
+        'Repeated Distress',
+        'Crisis Risk',
+        'Priority Support',
+        'Long-Term Monitoring',
+    ];
+}

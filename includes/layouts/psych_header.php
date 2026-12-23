@@ -30,10 +30,12 @@ $pendingApptBadge = (int)$stmtPa->fetchColumn();
     <?php foreach ($extraCss as $css): ?>
         <link rel="stylesheet" href="<?= e(asset($css)) ?>">
     <?php endforeach; ?>
-    <link rel="stylesheet" href="<?= e(asset('css/careconnect-app.css')) ?>?v=3.0">
+    <link rel="stylesheet" href="<?= e(asset('css/careconnect-app.css')) ?>?v=6.1">
     <link rel="stylesheet" href="<?= e(asset('css/careconnect-ui-v2.css')) ?>?v=4.3.1">
     <link rel="icon" href="<?= e(asset('image/logo.png')) ?>" type="image/png">
     <link rel="apple-touch-icon" href="<?= e(asset('image/logo.png')) ?>">
+    <link rel="manifest" href="<?= e(url('manifest.webmanifest')) ?>">
+    <meta name="theme-color" content="#0f766e">
 </head>
 <body class="has-sidebar">
 <script>try{if(localStorage.getItem('careconnect-sidebar-collapsed')==='1'&&window.innerWidth>1024){document.body.classList.add('sidebar-collapsed');}if(localStorage.getItem('careconnect-theme')==='dark'){document.body.classList.add('dark-mode');}}catch(e){}</script>

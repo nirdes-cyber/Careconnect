@@ -40,6 +40,37 @@ $canSend = in_array($appt['status'], ['confirmed', 'completed'], true);
 if (is_post()) {
     require_csrf();
     $action = (string)($_POST['action'] ?? 'send');
+    if ($action === 'clinical_flag') {
+        $level = (string)($_POST['flag_level'] ?? 'watch');
+        if (!in_array($level, ['watch', 'high', 'critical'], true)) {
+            $level = 'watch';
+        }
+        $label = (string)($_POST['flag_label'] ?? 'Needs Follow-Up');
+        if (!in_array($label, cc_clinical_flag_labels(), true)) {
+            $label = 'Needs Follow-Up';
+        }
+        $note = mb_substr(trim((string)($_POST['note'] ?? '')), 0, 1000);
+        $orgIdForFlag = !empty($user['organization_id']) ? (int)$user['organization_id'] : null;
+
+        $pdo->prepare(
+            "INSERT INTO clinical_flags (patient_id, doctor_id, organization_id, appointment_id, flag_level, flag_label, note, status)
+             VALUES (?, ?, ?, ?, ?, ?, ?, 'active')"
+        )->execute([(int)$appt['user_id'], $pid, $orgIdForFlag, $apptId, $level, $label, $note !== '' ? $note : null]);
+
+        // Notify Super Admin & Org Admin (if org-linked) — NEVER notify the patient!
+        notify_admins('verification', 'Private Care Flag Added', "Dr. {$user['first_name']} {$user['last_name']} added a private [{$level}] flag ({$label}) on booking {$appt['booking_code']}.", 'admin/admin-watchlist.php');
+        if ($orgIdForFlag !== null) {
+            $oaStmt = $pdo->prepare("SELECT id FROM users WHERE role = 'org_admin' AND organization_id = ? AND status = 'active'");
+            $oaStmt->execute([$orgIdForFlag]);
+            foreach ($oaStmt->fetchAll() as $oa) {
+                create_notification((int)$oa['id'], 'system', 'Private Care Alert [' . $appt['booking_code'] . ']', "Dr. {$user['first_name']} {$user['last_name']} marked a private [{$level}] care flag ({$label}).", 'org/org-appointments.php');
+            }
+        }
+        log_audit($pid, 'add_clinical_flag', 'appointment', $apptId, "Private {$level} flag ({$label}) on {$appt['booking_code']}");
+        flash('success', 'Private care flag saved. Only doctors, your organization admin (if linked), and Super Admin can see this — never the patient.');
+        redirect('psychologist/session-chat.php?id=' . $apptId);
+    }
+
     if ($action === 'delete_msg') {
         $msgId = (int)($_POST['message_id'] ?? 0);
         $del = $pdo->prepare("DELETE FROM session_messages WHERE id = ? AND appointment_id = ? AND sender_role = 'psychologist' AND sender_id = ?");
@@ -82,6 +113,10 @@ $wsToken = ($canSend && WS_ENABLED)
     ? ws_issue_chat_token($pid, 'psychologist', $apptId, (string)$appt['booking_code'], (bool)$appt['is_anonymous'])
     : null;
 
+$activeFlagStmt = $pdo->prepare("SELECT COUNT(*) FROM clinical_flags WHERE patient_id = ? AND status = 'active'");
+$activeFlagStmt->execute([(int)$appt['user_id']]);
+$activePatientFlags = (int)$activeFlagStmt->fetchColumn();
+
 $pageTitle = 'Session Chat';
 $activeNav = 'messages';
 require __DIR__ . '/../includes/layouts/psych_header.php';
@@ -89,6 +124,7 @@ require __DIR__ . '/../includes/layouts/psych_header.php';
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
             <a href="<?= e(url('psychologist/messages.php')) ?>" class="back-link" style="margin-bottom:0;"><i class="bi bi-arrow-left"></i> Back to Messages</a>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button type="button" class="cc-btn cc-btn-warning cc-btn-sm" data-modal-open="privateFlagModal"><i class="bi bi-flag-fill"></i> Private Care Flag<?= $activePatientFlags > 0 ? ' (' . $activePatientFlags . ')' : '' ?></button>
                 <a href="<?= e(url('public/patient-history.php?appt_id=' . $apptId)) ?>" class="cc-btn cc-btn-light cc-btn-sm"><i class="bi bi-clock-history"></i> History</a>
                 <a href="<?= e(url('psychologist/reports.php?appt_id=' . $apptId . '&auto=1')) ?>" class="cc-btn cc-btn-primary cc-btn-sm"><i class="bi bi-file-earmark-medical"></i> Auto-Generate Patient Report</a>
             </div>
@@ -173,4 +209,47 @@ require __DIR__ . '/../includes/layouts/psych_header.php';
              data-last-id="<?= (int)$lastMsgId ?>"></div>
         <script src="<?= e(asset('js/careconnect-ws-chat.js')) ?>?v=3.1"></script>
         <?php endif; ?>
+
+        <!-- Doctor-Only Private Care Flag Modal (Strictly Hidden from Patient) -->
+        <div class="cc-modal-backdrop" id="privateFlagModal">
+            <div class="cc-modal">
+                <div class="cc-modal-header">
+                    <h3><i class="bi bi-shield-lock-fill"></i> Private Care Flag (<?= e($appt['booking_code']) ?>)</h3>
+                    <button type="button" class="cc-modal-close" data-modal-close><i class="bi bi-x-lg"></i></button>
+                </div>
+                <p style="font-size:0.84rem;color:var(--cc-muted);margin:0 0 12px;">
+                    <strong>Strictly confidential:</strong> The patient will <strong>never</strong> see this flag. Only verified doctors, your organization admin (anonymized), and Super Admin can view it.
+                </p>
+                <form method="POST">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="action" value="clinical_flag">
+                    <div class="cc-form-row">
+                        <div class="cc-form-group">
+                            <label>Priority Level</label>
+                            <select name="flag_level" required>
+                                <option value="watch">Watch (Gentle Monitoring)</option>
+                                <option value="high">High Priority</option>
+                                <option value="critical">Critical Risk</option>
+                            </select>
+                        </div>
+                        <div class="cc-form-group">
+                            <label>Reason Label</label>
+                            <select name="flag_label" required>
+                                <?php foreach (cc_clinical_flag_labels() as $lbl): ?>
+                                    <option value="<?= e($lbl) ?>"><?= e($lbl) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="cc-form-group">
+                        <label>Confidential Clinical Note (optional)</label>
+                        <textarea name="note" rows="3" maxlength="1000" placeholder="Do NOT include patient real name, phone, or email..."></textarea>
+                    </div>
+                    <div style="display:flex;justify-content:flex-end;gap:8px;">
+                        <button type="button" class="cc-btn cc-btn-light" data-modal-close>Cancel</button>
+                        <button type="submit" class="cc-btn cc-btn-warning"><i class="bi bi-flag-fill"></i> Save Private Flag</button>
+                    </div>
+                </form>
+            </div>
+        </div>
 <?php require __DIR__ . '/../includes/layouts/psych_footer.php'; ?>

@@ -27,10 +27,12 @@ $avatar = avatar_url($user, 96);
     <?php foreach ($extraCss as $css): ?>
         <link rel="stylesheet" href="<?= e(asset($css)) ?>">
     <?php endforeach; ?>
-    <link rel="stylesheet" href="<?= e(asset('css/careconnect-app.css')) ?>?v=3.0">
+    <link rel="stylesheet" href="<?= e(asset('css/careconnect-app.css')) ?>?v=6.1">
     <link rel="stylesheet" href="<?= e(asset('css/careconnect-ui-v2.css')) ?>?v=4.3.1">
     <link rel="icon" href="<?= e(asset('image/logo.png')) ?>" type="image/png">
     <link rel="apple-touch-icon" href="<?= e(asset('image/logo.png')) ?>">
+    <link rel="manifest" href="<?= e(url('manifest.webmanifest')) ?>">
+    <meta name="theme-color" content="#4f46e5">
 </head>
 <body class="has-sidebar">
 <script>try{if(localStorage.getItem('careconnect-sidebar-collapsed')==='1'&&window.innerWidth>1024){document.body.classList.add('sidebar-collapsed');}if(localStorage.getItem('careconnect-theme')==='dark'){document.body.classList.add('dark-mode');}}catch(e){}</script>
@@ -74,6 +76,9 @@ $avatar = avatar_url($user, 96);
             </a>
             <a href="<?= e(url('dashboard/userdash/payments.php')) ?>" class="cc-sb-link <?= $activeNav === 'payments' ? 'active' : '' ?>" data-tooltip="<?= e(t('Payments')) ?>">
                 <i class="bi bi-wallet2"></i><span class="cc-sb-label"><?= e(t('Payments')) ?></span>
+            </a>
+            <a href="<?= e(url('public/organizations.php')) ?>" class="cc-sb-link" data-tooltip="<?= e(t('Partner Centers')) ?>">
+                <i class="bi bi-buildings-fill"></i><span class="cc-sb-label"><?= e(t('Partner Centers')) ?></span>
             </a>
             <a href="<?= e(url('dashboard/userdash/notifications.php')) ?>" class="cc-sb-link <?= $activeNav === 'notifications' ? 'active' : '' ?>" data-tooltip="<?= e(t('Notifications')) ?>">
                 <i class="bi bi-bell-fill"></i><span class="cc-sb-label"><?= e(t('Notifications')) ?></span>

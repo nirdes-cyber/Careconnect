@@ -21,10 +21,12 @@ $loggedInUser = current_user();
   <?php foreach ($extraCss as $css): ?>
     <link rel="stylesheet" href="<?= e(asset($css)) ?>" />
   <?php endforeach; ?>
-  <link rel="stylesheet" href="<?= e(asset('css/careconnect-app.css')) ?>?v=2.2" />
+  <link rel="stylesheet" href="<?= e(asset('css/careconnect-app.css')) ?>?v=6.1" />
   <link rel="stylesheet" href="<?= e(asset('css/careconnect-public-v2.css')) ?>?v=2.2" />
   <link rel="icon" href="<?= e(asset('image/logo.png')) ?>" type="image/png" />
   <link rel="apple-touch-icon" href="<?= e(asset('image/logo.png')) ?>" />
+  <link rel="manifest" href="<?= e(url('manifest.webmanifest')) ?>" />
+  <meta name="theme-color" content="#4f46e5" />
   <title><?= e($pageTitle) ?> | CareConnect</title>
 </head>
 <body>
@@ -44,6 +46,7 @@ $loggedInUser = current_user();
       <li><a href="<?= e(url('public/index.php')) ?>" class="<?= $activeNav === 'home' ? 'active' : '' ?>">Home</a></li>
       <li><a href="<?= e(url('public/about.php')) ?>" class="<?= $activeNav === 'about' ? 'active' : '' ?>">About</a></li>
       <li><a href="<?= e(url('public/features.php')) ?>" class="<?= $activeNav === 'features' ? 'active' : '' ?>">Features</a></li>
+      <li><a href="<?= e(url('public/organizations.php')) ?>" class="<?= $activeNav === 'organizations' ? 'active' : '' ?>">Centers</a></li>
       <li><a href="<?= e(url('public/works.php')) ?>" class="<?= $activeNav === 'works' ? 'active' : '' ?>">How It Works</a></li>
       <li><a href="<?= e(url('public/faq.php')) ?>" class="<?= $activeNav === 'faq' ? 'active' : '' ?>">FAQ</a></li>
       <li><a href="<?= e(url('public/contact.php')) ?>" class="<?= $activeNav === 'contact' ? 'active' : '' ?>">Contact</a></li>

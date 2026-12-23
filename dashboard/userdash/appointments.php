@@ -76,6 +76,42 @@ if (is_post()) {
         redirect('dashboard/userdash/appointments.php');
     }
 
+    if ($action === 'rate_doctor') {
+        $apptId = (int)($_POST['appointment_id'] ?? 0);
+        $rating = (int)($_POST['rating'] ?? 0);
+        $comment = mb_substr(trim((string)($_POST['comment'] ?? '')), 0, 500);
+
+        $chk = $pdo->prepare("SELECT id, psychologist_id, booking_code FROM appointments WHERE id = ? AND user_id = ? AND status = 'completed' LIMIT 1");
+        $chk->execute([$apptId, $uid]);
+        $appt = $chk->fetch();
+        if (!$appt) {
+            flash('error', 'Only your own completed counseling sessions can be rated.');
+        } elseif ($rating < 1 || $rating > 5) {
+            flash('error', 'Please select a star rating between 1 and 5.');
+        } else {
+            $dup = $pdo->prepare('SELECT id FROM doctor_ratings WHERE appointment_id = ? LIMIT 1');
+            $dup->execute([$apptId]);
+            if ($dup->fetch()) {
+                $pdo->prepare('UPDATE doctor_ratings SET rating = ?, comment = ?, updated_at = ? WHERE appointment_id = ? AND user_id = ?')
+                    ->execute([$rating, $comment !== '' ? $comment : null, sql_now(), $apptId, $uid]);
+            } else {
+                $pdo->prepare('INSERT INTO doctor_ratings (appointment_id, user_id, psychologist_id, rating, comment) VALUES (?, ?, ?, ?, ?)')
+                    ->execute([$apptId, $uid, (int)$appt['psychologist_id'], $rating, $comment !== '' ? $comment : null]);
+            }
+            $newAvg = cc_refresh_doctor_rating((int)$appt['psychologist_id']);
+            create_notification(
+                (int)$appt['psychologist_id'],
+                'system',
+                'New Session Rating Received',
+                "An anonymous member rated completed session [{$appt['booking_code']}] {$rating}/5 stars. Your average rating is now {$newAvg}★.",
+                'psychologist/psychologist-dashboard.php'
+            );
+            log_audit($uid, 'rate_doctor', 'appointment', $apptId, "Rated {$rating}/5 stars for {$appt['booking_code']}");
+            flash('success', "Thank you! Your {$rating}-star rating has been saved.");
+        }
+        redirect('dashboard/userdash/appointments.php');
+    }
+
     if ($action === 'reschedule') {
         $apptId = (int)($_POST['appointment_id'] ?? 0);
         $newDate = trim($_POST['appointment_date'] ?? '');
@@ -111,9 +147,11 @@ $psychologists = $pdo->query("SELECT id, first_name, last_name, specialization, 
 $preselectedPsych = (int)($_GET['psych'] ?? 0);
 
 $stmtAppts = $pdo->prepare(
-    "SELECT a.*, u.first_name, u.last_name, u.specialization
+    "SELECT a.*, u.first_name, u.last_name, u.specialization,
+            dr.rating AS my_rating, dr.comment AS my_rating_comment
      FROM appointments a
      JOIN users u ON u.id = a.psychologist_id
+     LEFT JOIN doctor_ratings dr ON dr.appointment_id = a.id
      WHERE a.user_id = ?
      ORDER BY a.appointment_date DESC, a.id DESC"
 );
@@ -259,8 +297,43 @@ require __DIR__ . '/../../includes/layouts/user_header.php';
                             <?php endif; ?>
                         </div>
                         <?php if ($a['status'] === 'completed'): ?>
-                            <div class="appt-btns" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+                            <div class="appt-btns" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px;">
                                 <a href="<?= e(url('dashboard/userdash/session-chat.php?id=' . (int)$a['id'])) ?>" class="cc-btn cc-btn-light cc-btn-sm"><i class="bi bi-chat-text"></i> View Transcript</a>
+                                <?php if (!empty($a['my_rating'])): ?>
+                                    <span class="cc-badge cc-badge-verified"><i class="bi bi-star-fill"></i> Rated <?= (int)$a['my_rating'] ?>/5</span>
+                                    <button type="button" class="cc-btn cc-btn-light cc-btn-sm" data-modal-open="rateModal<?= (int)$a['id'] ?>">Update Rating</button>
+                                <?php else: ?>
+                                    <button type="button" class="cc-btn cc-btn-primary cc-btn-sm" data-modal-open="rateModal<?= (int)$a['id'] ?>"><i class="bi bi-star-fill"></i> Rate Doctor</button>
+                                <?php endif; ?>
+                            </div>
+                            <div class="cc-modal-backdrop" id="rateModal<?= (int)$a['id'] ?>">
+                                <div class="cc-modal">
+                                    <div class="cc-modal-header">
+                                        <h3>Rate <?= e($a['first_name'] . ' ' . $a['last_name']) ?></h3>
+                                        <button type="button" class="cc-modal-close" data-modal-close><i class="bi bi-x-lg"></i></button>
+                                    </div>
+                                    <form method="POST">
+                                        <?= csrf_field() ?>
+                                        <input type="hidden" name="action" value="rate_doctor">
+                                        <input type="hidden" name="appointment_id" value="<?= (int)$a['id'] ?>">
+                                        <p style="font-size:0.84rem;color:var(--cc-muted);margin:0 0 8px;">Your rating is completely anonymous and helps other members choose verified psychologists.</p>
+                                        <label style="font-weight:700;font-size:0.88rem;">Star Rating *</label>
+                                        <div class="cc-star-picker">
+                                            <?php $curR = (int)($a['my_rating'] ?? 5); for ($s = 5; $s >= 1; $s--): ?>
+                                                <input type="radio" id="star<?= (int)$a['id'] ?>_<?= $s ?>" name="rating" value="<?= $s ?>" <?= $curR === $s ? 'checked' : '' ?> required>
+                                                <label for="star<?= (int)$a['id'] ?>_<?= $s ?>" title="<?= $s ?> star<?= $s === 1 ? '' : 's' ?>">&#9733;</label>
+                                            <?php endfor; ?>
+                                        </div>
+                                        <div class="cc-form-group">
+                                            <label>Anonymous Feedback (Optional)</label>
+                                            <textarea name="comment" rows="3" maxlength="500" placeholder="How helpful was your consultation?"><?= e((string)($a['my_rating_comment'] ?? '')) ?></textarea>
+                                        </div>
+                                        <div style="display:flex;justify-content:flex-end;gap:8px;">
+                                            <button type="button" class="cc-btn cc-btn-light" data-modal-close>Cancel</button>
+                                            <button type="submit" class="cc-btn cc-btn-primary"><i class="bi bi-star-fill"></i> Submit Rating</button>
+                                        </div>
+                                    </form>
+                                </div>
                             </div>
                         <?php endif; ?>
                     </div>

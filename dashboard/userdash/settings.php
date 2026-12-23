@@ -42,6 +42,7 @@ if (isset($_GET['export']) && $_GET['export'] === 'json') {
 
 if (is_post()) {
     require_csrf();
+    handle_2fa_post($user, 'dashboard/userdash/settings.php');
     $action = $_POST['action'] ?? '';
 
     if ($action === 'preferences') {
@@ -112,6 +113,7 @@ require __DIR__ . '/../../includes/layouts/user_header.php';
         </div>
 
         <?= render_language_card() ?>
+        <?= render_2fa_card($user, url('dashboard/userdash/settings.php')) ?>
 
         <div class="cc-form-row" style="align-items:start;">
             <div class="cc-card">

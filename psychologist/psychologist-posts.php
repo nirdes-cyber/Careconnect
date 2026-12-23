@@ -51,9 +51,10 @@ if (is_post()) {
             flash('error', 'Only admin-verified psychologists can flag posts for moderation.');
             redirect('psychologist/psychologist-posts.php');
         }
-        $chkP = $pdo->prepare("SELECT id FROM posts WHERE id = ? AND status != 'hidden'");
+        $chkP = $pdo->prepare("SELECT id, user_id, anon_post_code FROM posts WHERE id = ? AND status != 'hidden'");
         $chkP->execute([$postId]);
-        if (!$chkP->fetch()) {
+        $flaggedPost = $chkP->fetch();
+        if (!$flaggedPost) {
             flash('error', 'Post not found.');
             redirect('psychologist/psychologist-posts.php');
         }
@@ -63,9 +64,32 @@ if (is_post()) {
             ->execute([$pid, $postId, mb_substr($reason, 0, 120), mb_substr($details, 0, 1000)]);
         $pdo->prepare("UPDATE posts SET status = 'flagged', updated_at = ? WHERE id = ?")
             ->execute([sql_now(), $postId]);
-        notify_admins('report', 'Post Flagged by Psychologist', 'A post was flagged for: ' . $reason, 'admin/admin-posts.php');
+
+        // Also record a silent private clinical flag (NEVER shown to the user!)
+        $flagLevel = str_contains(strtolower($reason), 'self-harm') || str_contains(strtolower($reason), 'crisis') ? 'critical' : 'high';
+        $orgIdForFlag = !empty($user['organization_id']) ? (int)$user['organization_id'] : null;
+        $pdo->prepare(
+            "INSERT INTO clinical_flags (patient_id, doctor_id, organization_id, post_id, flag_level, flag_label, note, status)
+             VALUES (?, ?, ?, ?, ?, ?, ?, 'active')"
+        )->execute([
+            (int)$flaggedPost['user_id'],
+            $pid,
+            $orgIdForFlag,
+            $postId,
+            $flagLevel,
+            $flagLevel === 'critical' ? 'Crisis Risk' : 'Repeated Distress',
+            mb_substr($reason . ($details !== '' ? ' — ' . $details : ''), 0, 1000),
+        ]);
+        if ($orgIdForFlag !== null) {
+            $oaStmt = $pdo->prepare("SELECT id FROM users WHERE role = 'org_admin' AND organization_id = ? AND status = 'active'");
+            $oaStmt->execute([$orgIdForFlag]);
+            foreach ($oaStmt->fetchAll() as $oa) {
+                create_notification((int)$oa['id'], 'system', 'Private Care Alert', "Dr. {$user['first_name']} {$user['last_name']} silently flagged a post ({$flaggedPost['anon_post_code']}) for supportive review.", 'org/org-appointments.php');
+            }
+        }
+        notify_admins('report', 'Post Flagged by Psychologist', 'A post was flagged privately for: ' . $reason, 'admin/admin-watchlist.php');
         log_audit($pid, 'flag_post', 'post', $postId, $reason);
-        flash('success', 'Post flagged for administrator review.');
+        flash('success', 'Post flagged privately for internal review (the user will not see this flag).');
         redirect('psychologist/psychologist-posts.php');
     }
 }

@@ -62,6 +62,24 @@ if (is_post()) {
     }
 
     // Strict tenant isolation: ONLY allow modifying doctors belonging to THIS organization!
+    if ($action === 'update_doctor') {
+        $docId = (int)($_POST['doctor_id'] ?? 0);
+        $spec = mb_substr(trim((string)($_POST['specialization'] ?? '')), 0, 255);
+        $avail = mb_substr(trim((string)($_POST['availability'] ?? '')), 0, 255);
+        $chk = $pdo->prepare("SELECT id, first_name, last_name FROM users WHERE id = ? AND role = 'psychologist' AND organization_id = ? LIMIT 1");
+        $chk->execute([$docId, $orgId]);
+        $doc = $chk->fetch();
+        if (!$doc) {
+            flash('error', 'Doctor not found in your organization.');
+        } else {
+            $pdo->prepare('UPDATE users SET specialization = ?, availability = ?, updated_at = ? WHERE id = ? AND organization_id = ?')
+                ->execute([$spec !== '' ? $spec : null, $avail !== '' ? $avail : null, sql_now(), $docId, $orgId]);
+            log_audit((int)$user['id'], 'org_update_doctor', 'user', $docId, "Updated schedule/specialization for {$doc['first_name']} {$doc['last_name']}");
+            flash('success', "Updated profile details for {$doc['first_name']} {$doc['last_name']}.");
+        }
+        redirect('org/org-doctors.php');
+    }
+
     if (in_array($action, ['suspend_doctor', 'grant_doctor'], true)) {
         $docId = (int)($_POST['doctor_id'] ?? 0);
         $chk = $pdo->prepare("SELECT id, first_name, last_name, status FROM users WHERE id = ? AND role = 'psychologist' AND organization_id = ? LIMIT 1");
@@ -87,10 +105,13 @@ if (is_post()) {
 }
 
 $dStmt = $pdo->prepare(
-    "SELECT id, first_name, last_name, email, license_number, specialization, status, verification_status, created_at
-     FROM users
-     WHERE role = 'psychologist' AND organization_id = ?
-     ORDER BY created_at DESC"
+    "SELECT u.id, u.first_name, u.last_name, u.email, u.license_number, u.specialization, u.availability,
+            u.status, u.verification_status, u.created_at,
+            (SELECT COUNT(*) FROM appointments a WHERE a.psychologist_id = u.id) AS total_appts,
+            (SELECT COUNT(*) FROM appointments a WHERE a.psychologist_id = u.id AND a.status = 'completed') AS done_appts
+     FROM users u
+     WHERE u.role = 'psychologist' AND u.organization_id = ?
+     ORDER BY u.created_at DESC"
 );
 $dStmt->execute([$orgId]);
 $doctors = $dStmt->fetchAll();
@@ -154,6 +175,8 @@ require __DIR__ . '/../includes/layouts/org_header.php';
                             <div class="cc-list-meta" style="margin-top:4px;">
                                 <span><?= e($d['email']) ?></span>
                                 <span>&bull; <?= e($d['specialization'] ?: 'Counselor') ?></span>
+                                <span>&bull; <?= (int)$d['total_appts'] ?> appt(s), <?= (int)$d['done_appts'] ?> done</span>
+                                <?php if (!empty($d['availability'])): ?><span>&bull; <i class="bi bi-clock"></i> <?= e($d['availability']) ?></span><?php endif; ?>
                             </div>
                         </div>
                         <form method="POST" style="display:inline;">
@@ -168,6 +191,17 @@ require __DIR__ . '/../includes/layouts/org_header.php';
                             <?php endif; ?>
                         </form>
                     </div>
+                    <details style="margin-top:10px;">
+                        <summary style="cursor:pointer;font-size:0.82rem;font-weight:600;color:var(--cc-primary);">Edit Schedule / Specialization</summary>
+                        <form method="POST" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:end;">
+                            <?= csrf_field() ?>
+                            <input type="hidden" name="action" value="update_doctor">
+                            <input type="hidden" name="doctor_id" value="<?= (int)$d['id'] ?>">
+                            <input type="text" name="specialization" value="<?= e((string)($d['specialization'] ?? '')) ?>" placeholder="Specialization" style="padding:7px 10px;border:1px solid var(--cc-border);border-radius:8px;min-width:190px;">
+                            <input type="text" name="availability" value="<?= e((string)($d['availability'] ?? '')) ?>" placeholder="e.g. Sun–Fri, 10 AM – 4 PM" style="padding:7px 10px;border:1px solid var(--cc-border);border-radius:8px;min-width:210px;">
+                            <button type="submit" class="cc-btn cc-btn-primary cc-btn-sm">Save</button>
+                        </form>
+                    </details>
                 </div>
             <?php endforeach; endif; ?>
         </div>

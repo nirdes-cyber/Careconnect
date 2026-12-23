@@ -14,6 +14,15 @@ if (is_post()) {
     if ($res['ok']) {
         flash('success', 'Welcome back, ' . $res['user']['first_name'] . '!');
         redirect_by_role($res['user']);
+    } elseif (!empty($res['requires_2fa'])) {
+        if (session_status() === PHP_SESSION_ACTIVE && PHP_SAPI !== 'cli') {
+            session_regenerate_id(true);
+        }
+        $_SESSION['_pending_2fa'] = [
+            'user_id'    => (int)$res['user']['id'],
+            'expires_at' => time() + 300,
+        ];
+        redirect('public/verify-2fa.php');
     } else {
         if (str_contains((string)$res['error'], 'Too many failed')) {
             cc_send_429(LOGIN_LOCKOUT_SECONDS);

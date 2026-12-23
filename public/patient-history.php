@@ -228,13 +228,60 @@ $backUrl = $isSuperAdmin ? url('admin/admin-view-user.php?id=' . $patientId) : u
             <?php endforeach; endif; ?>
         </div>
 
+        <!-- Private Clinical Care Flags (NEVER visible to patients/users!) -->
+        <?php
+        $cfStmt = $pdo->prepare(
+            "SELECT cf.*, d.first_name AS doc_first, d.last_name AS doc_last, o.name AS org_name
+             FROM clinical_flags cf
+             JOIN users d ON d.id = cf.doctor_id
+             LEFT JOIN organizations o ON o.id = cf.organization_id
+             WHERE cf.patient_id = ?
+             ORDER BY CASE WHEN cf.status = 'active' THEN 0 ELSE 1 END, cf.created_at DESC"
+        );
+        $cfStmt->execute([$patientId]);
+        $careFlags = $cfStmt->fetchAll();
+        ?>
+        <div class="cc-card" style="margin-bottom:20px;border-color:rgba(245,158,11,0.35);">
+            <div class="cc-card-header">
+                <h3><i class="bi bi-flag-fill" style="color:#d97706;"></i> Private Care Flags (Staff Only — Hidden from Patient)</h3>
+                <span class="cc-badge cc-badge-pending"><?= count(array_filter($careFlags, fn($f) => $f['status'] === 'active')) ?> active</span>
+            </div>
+            <?php if (!$careFlags): ?>
+                <p style="color:var(--cc-muted);margin:0;">No private care flags recorded for this member.</p>
+            <?php else: foreach ($careFlags as $cf): ?>
+                <div class="cc-list-item">
+                    <div class="cc-list-top">
+                        <div>
+                            <span class="cc-badge cc-badge-<?= $cf['flag_level'] === 'critical' ? 'flagged' : ($cf['flag_level'] === 'high' ? 'pending' : 'new') ?>"><?= e(strtoupper($cf['flag_level'])) ?></span>
+                            <strong style="margin-left:6px;"><?= e($cf['flag_label']) ?></strong>
+                            <span class="cc-badge cc-badge-<?= $cf['status'] === 'resolved' ? 'verified' : 'anon' ?>" style="margin-left:4px;"><?= e(ucfirst($cf['status'])) ?></span>
+                        </div>
+                        <small style="color:var(--cc-muted);"><?= e(time_ago($cf['created_at'])) ?></small>
+                    </div>
+                    <?php if (!empty($cf['note'])): ?><p style="margin:6px 0 4px;font-size:0.88rem;line-height:1.5;"><?= nl2br(e($cf['note'])) ?></p><?php endif; ?>
+                    <div class="cc-list-meta">
+                        <span>By <?= e($cf['doc_first'] . ' ' . $cf['doc_last']) ?></span>
+                        <?php if (!empty($cf['org_name'])): ?><span>&bull; <?= e($cf['org_name']) ?></span><?php endif; ?>
+                    </div>
+                </div>
+            <?php endforeach; endif; ?>
+        </div>
+
         <!-- Recent Mood Trend -->
         <div class="cc-card">
-            <div class="cc-card-header"><h3><i class="bi bi-heart-pulse"></i> Recent Mood Trend (Last 7)</h3></div>
-            <?php if (!$moods): ?>
+            <div class="cc-card-header"><h3><i class="bi bi-graph-up-arrow"></i> Mood Trend Summary (Last 14 Days)</h3></div>
+            <?php $phChart = cc_mood_chart_data($patientId, 14); ?>
+            <?php if ($phChart['total_entries'] === 0): ?>
                 <p style="color:var(--cc-muted);margin:0;">No mood check-ins logged yet.</p>
             <?php else: ?>
-                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <div style="display:flex;gap:14px;flex-wrap:wrap;font-size:0.84rem;color:var(--cc-muted);margin-bottom:10px;">
+                    <span>Avg: <strong><?= $phChart['avg'] ?>/100</strong></span>
+                    <span>Low: <strong><?= $phChart['min'] ?></strong></span>
+                    <span>Peak: <strong><?= $phChart['max'] ?></strong></span>
+                    <span>Entries: <strong><?= $phChart['total_entries'] ?></strong></span>
+                </div>
+                <?= render_mood_trend_svg($phChart, '#0f766e') ?>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
                     <?php foreach ($moods as $m): ?>
                         <span class="cc-badge cc-badge-anon"><?= e($m['mood']) ?> (<?= (int)$m['score'] ?>) &bull; <?= e(format_date($m['created_at'])) ?></span>
                     <?php endforeach; ?>

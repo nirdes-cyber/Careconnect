@@ -112,6 +112,7 @@ define('MAX_UPLOAD_BYTES', max(1, (int)cc_env('MAX_UPLOAD_MB', '5')) * 1024 * 10
 
 // Security & Rate Limiting
 define('APP_KEY', cc_env('APP_KEY', ''));
+define('TOTP_ENC_KEY', cc_env('TOTP_ENC_KEY', ''));
 define('SESSION_COOKIE_NAME', cc_env('SESSION_NAME', 'careconnect_sess'));
 define('SESSION_SECURE_COOKIE', filter_var(cc_env('SESSION_SECURE', APP_ENV === 'production' ? 'true' : 'false'), FILTER_VALIDATE_BOOLEAN));
 define('SESSION_SAMESITE', in_array(cc_env('SESSION_SAMESITE', 'Lax'), ['Lax', 'Strict', 'None'], true) ? cc_env('SESSION_SAMESITE', 'Lax') : 'Lax');
@@ -123,6 +124,8 @@ define('LOGIN_LOCKOUT_SECONDS', max(60, (int)cc_env('LOGIN_LOCKOUT_SECONDS', '90
 define('RATE_LIMIT_REGISTER_MAX', max(5, (int)cc_env('RATE_LIMIT_REGISTER_MAX', '12')));
 define('RATE_LIMIT_FORGOT_MAX', max(3, (int)cc_env('RATE_LIMIT_FORGOT_MAX', '5')));
 define('RATE_LIMIT_CONTACT_MAX', max(3, (int)cc_env('RATE_LIMIT_CONTACT_MAX', '6')));
+define('RATE_LIMIT_2FA_MAX', max(3, (int)cc_env('RATE_LIMIT_2FA_MAX', '5')));
+define('RATE_LIMIT_INQUIRY_MAX', max(3, (int)cc_env('RATE_LIMIT_INQUIRY_MAX', '6')));
 define('TRUSTED_PROXIES', array_values(array_filter(array_map('trim', explode(',', cc_env('TRUSTED_PROXIES', ''))))));
 
 // Real-Time WebSocket Messaging (server-side secret NEVER exposed to browser; strict key separation)

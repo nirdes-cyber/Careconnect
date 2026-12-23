@@ -224,4 +224,45 @@ document.addEventListener('DOMContentLoaded', function () {
         input.addEventListener('input', update);
         update();
     });
+
+    // Register CareConnect safe static-only PWA Service Worker on HTTPS or localhost
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+        var manifestEl = document.querySelector('link[rel="manifest"]');
+        if (manifestEl && manifestEl.href) {
+            try {
+                var swUrl = new URL('public/sw.js', manifestEl.href).href;
+                navigator.serviceWorker.register(swUrl).catch(function () {});
+            } catch (err) {}
+        }
+    }
+
+    // Global Password Show / Hide Eye Toggle for every input[type="password"]
+    function initPasswordToggles(root) {
+        (root || document).querySelectorAll('input[type="password"]').forEach(function (input) {
+            if (input.dataset.pwToggleInit === '1' || input.closest('.cc-pw-wrap')) return;
+            input.dataset.pwToggleInit = '1';
+
+            var wrap = document.createElement('div');
+            wrap.className = 'cc-pw-wrap';
+            input.parentNode.insertBefore(wrap, input);
+            wrap.appendChild(input);
+
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'cc-pw-toggle';
+            btn.setAttribute('aria-label', 'Show password');
+            btn.setAttribute('title', 'Show password');
+            btn.innerHTML = '<i class="bi bi-eye"></i>';
+            btn.addEventListener('click', function () {
+                var isHidden = input.type === 'password';
+                input.type = isHidden ? 'text' : 'password';
+                btn.setAttribute('aria-label', isHidden ? 'Hide password' : 'Show password');
+                btn.setAttribute('title', isHidden ? 'Hide password' : 'Show password');
+                btn.innerHTML = isHidden ? '<i class="bi bi-eye-slash"></i>' : '<i class="bi bi-eye"></i>';
+                input.focus();
+            });
+            wrap.appendChild(btn);
+        });
+    }
+    initPasswordToggles(document);
 });

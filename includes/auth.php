@@ -202,6 +202,17 @@ function attempt_login(string $email, string $password): array
 
     login_clear_failures($email);
 
+    // If 2FA / TOTP is enabled on this account, defer session creation until verify-2fa.php passes
+    if (!empty($user['totp_enabled']) && !empty($user['totp_secret_enc'])) {
+        return ['ok' => false, 'requires_2fa' => true, 'user' => $user];
+    }
+
+    complete_login_session($user, 'Successful login');
+    return ['ok' => true, 'user' => $user];
+}
+
+function complete_login_session(array $user, string $auditDetail = 'Successful login'): void
+{
     if (session_status() === PHP_SESSION_ACTIVE && PHP_SAPI !== 'cli') {
         session_regenerate_id(true);
     }
@@ -214,9 +225,7 @@ function attempt_login(string $email, string $password): array
     $upd = db()->prepare('UPDATE users SET last_login_at = ? WHERE id = ?');
     $upd->execute([sql_now(), (int)$user['id']]);
 
-    log_audit((int)$user['id'], 'login', 'user', (int)$user['id'], 'Successful login');
-
-    return ['ok' => true, 'user' => $user];
+    log_audit((int)$user['id'], 'login', 'user', (int)$user['id'], $auditDetail);
 }
 
 function register_account(array $data, ?array $docFile = null): array

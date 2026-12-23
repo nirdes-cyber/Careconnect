@@ -57,7 +57,7 @@ $supportPhone = get_setting('support_phone', '+977-9800000000');
       </div>
     </div>
   </footer>
-  <script src="<?= e(asset('js/careconnect-ui.js')) ?>"></script>
+  <script src="<?= e(asset('js/careconnect-ui.js')) ?>?v=6.1"></script>
   <?php if (!empty($extraJs)): foreach ($extraJs as $js): ?>
     <script src="<?= e(asset($js)) ?>"></script>
   <?php endforeach; endif; ?>

@@ -6,6 +6,7 @@ $pdo = db();
 
 if (is_post()) {
     require_csrf();
+    handle_2fa_post($user, 'psychologist/psychologist-settings.php');
     $action = $_POST['action'] ?? '';
     if ($action === 'password') {
         $current = $_POST['current_password'] ?? '';
@@ -46,6 +47,7 @@ require __DIR__ . '/../includes/layouts/psych_header.php';
             </div>
         </div>
         <?= render_language_card() ?>
+        <?= render_2fa_card($user, url('psychologist/psychologist-settings.php')) ?>
         <div class="cc-form-row" style="align-items:start;">
             <div class="cc-card">
                 <h3 style="margin-bottom:14px;"><i class="bi bi-bell"></i> Notification Preferences</h3>

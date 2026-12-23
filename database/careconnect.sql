@@ -51,6 +51,11 @@ CREATE TABLE IF NOT EXISTS `users` (
   `notify_appointments` TINYINT(1) NOT NULL DEFAULT 1,
   `notify_system` TINYINT(1) NOT NULL DEFAULT 1,
   `default_anonymous` TINYINT(1) NOT NULL DEFAULT 1,
+  -- Two-Factor Authentication (RFC 6238 TOTP, AES-256-GCM encrypted using .env TOTP_ENC_KEY)
+  `totp_secret_enc` VARCHAR(255) DEFAULT NULL,
+  `totp_enabled` TINYINT(1) NOT NULL DEFAULT 0,
+  `totp_recovery_hashes` TEXT DEFAULT NULL,
+  `totp_enabled_at` DATETIME DEFAULT NULL,
   `last_login_at` DATETIME DEFAULT NULL,
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -372,6 +377,14 @@ CREATE TABLE IF NOT EXISTS `organizations` (
   `location` VARCHAR(180) DEFAULT NULL,
   `contact_email` VARCHAR(150) DEFAULT NULL,
   `contact_phone` VARCHAR(30) DEFAULT NULL,
+  `tagline` VARCHAR(180) DEFAULT NULL,
+  `description` TEXT DEFAULT NULL,
+  `services` VARCHAR(500) DEFAULT NULL,
+  `operating_hours` VARCHAR(180) DEFAULT NULL,
+  `website` VARCHAR(255) DEFAULT NULL,
+  `emergency_phone` VARCHAR(40) DEFAULT NULL,
+  `is_public` TINYINT(1) NOT NULL DEFAULT 1,
+  `logo_path` VARCHAR(255) DEFAULT NULL,
   `status` ENUM('active','suspended') NOT NULL DEFAULT 'active',
   `created_by` INT UNSIGNED DEFAULT NULL,
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -379,5 +392,103 @@ CREATE TABLE IF NOT EXISTS `organizations` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_org_code` (`org_code`),
   KEY `idx_org_status` (`status`),
+  KEY `idx_org_public` (`is_public`, `status`),
   CONSTRAINT `fk_org_creator` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ------------------------------------------------------------
+-- 18. org_inquiries (Direct & optional-anonymous inquiries to organizations)
+-- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `org_inquiries` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `inquiry_code` VARCHAR(28) NOT NULL,
+  `organization_id` INT UNSIGNED NOT NULL,
+  `user_id` INT UNSIGNED DEFAULT NULL,
+  `sender_name` VARCHAR(120) NOT NULL,
+  `sender_email` VARCHAR(150) DEFAULT NULL,
+  `subject` VARCHAR(180) NOT NULL,
+  `message` TEXT NOT NULL,
+  `is_anonymous` TINYINT(1) NOT NULL DEFAULT 0,
+  `status` ENUM('new','in_progress','resolved') NOT NULL DEFAULT 'new',
+  `staff_reply` TEXT DEFAULT NULL,
+  `replied_by` INT UNSIGNED DEFAULT NULL,
+  `replied_at` DATETIME DEFAULT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_org_inq_code` (`inquiry_code`),
+  KEY `idx_org_inq_org_status` (`organization_id`, `status`, `created_at`),
+  CONSTRAINT `fk_oi_org` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_oi_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `fk_oi_replier` FOREIGN KEY (`replied_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ------------------------------------------------------------
+-- 19. org_announcements (Public wellness camps, notices & events by organizations)
+-- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `org_announcements` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `organization_id` INT UNSIGNED NOT NULL,
+  `title` VARCHAR(160) NOT NULL,
+  `category` ENUM('Notice','Wellness Camp','Workshop','Schedule Update','Helpline') NOT NULL DEFAULT 'Notice',
+  `body` TEXT NOT NULL,
+  `event_date` DATE DEFAULT NULL,
+  `status` ENUM('published','archived') NOT NULL DEFAULT 'published',
+  `created_by` INT UNSIGNED DEFAULT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_org_ann_org_status` (`organization_id`, `status`, `created_at`),
+  CONSTRAINT `fk_oa_org` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_oa_creator` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ------------------------------------------------------------
+-- 20. doctor_ratings (Post-consultation 1-5 star ratings by patient)
+-- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `doctor_ratings` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `appointment_id` INT UNSIGNED NOT NULL,
+  `user_id` INT UNSIGNED NOT NULL,
+  `psychologist_id` INT UNSIGNED NOT NULL,
+  `rating` TINYINT UNSIGNED NOT NULL,
+  `comment` VARCHAR(500) DEFAULT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_rating_appt` (`appointment_id`),
+  KEY `idx_rating_psych` (`psychologist_id`, `rating`),
+  CONSTRAINT `fk_dr_appt` FOREIGN KEY (`appointment_id`) REFERENCES `appointments` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_dr_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_dr_psych` FOREIGN KEY (`psychologist_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ------------------------------------------------------------
+-- 21. clinical_flags (SILENT private care flags — NEVER shown to patients/users!)
+--     Visible ONLY to doctors (own/clinical relation), org_admin (own org, anonymized),
+--     and super_admin (global).
+-- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `clinical_flags` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `patient_id` INT UNSIGNED NOT NULL,
+  `doctor_id` INT UNSIGNED NOT NULL,
+  `organization_id` INT UNSIGNED DEFAULT NULL,
+  `appointment_id` INT UNSIGNED DEFAULT NULL,
+  `post_id` INT UNSIGNED DEFAULT NULL,
+  `flag_level` ENUM('watch','high','critical') NOT NULL DEFAULT 'watch',
+  `flag_label` VARCHAR(80) NOT NULL DEFAULT 'Needs Follow-Up',
+  `note` TEXT DEFAULT NULL,
+  `status` ENUM('active','resolved') NOT NULL DEFAULT 'active',
+  `resolved_by` INT UNSIGNED DEFAULT NULL,
+  `resolved_at` DATETIME DEFAULT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_cf_patient` (`patient_id`, `status`),
+  KEY `idx_cf_org` (`organization_id`, `status`, `created_at`),
+  KEY `idx_cf_doctor` (`doctor_id`, `created_at`),
+  CONSTRAINT `fk_cf_patient` FOREIGN KEY (`patient_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_cf_doctor` FOREIGN KEY (`doctor_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_cf_org` FOREIGN KEY (`organization_id`) REFERENCES `organizations` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `fk_cf_appt` FOREIGN KEY (`appointment_id`) REFERENCES `appointments` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `fk_cf_post` FOREIGN KEY (`post_id`) REFERENCES `posts` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `fk_cf_resolver` FOREIGN KEY (`resolved_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

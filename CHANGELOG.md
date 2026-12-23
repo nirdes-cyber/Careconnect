@@ -4,6 +4,43 @@ All notable changes to **CareConnect: Anonymous Mental Health Support and Counse
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [6.1.0] — 2026-12-24
+
+### Added & Changed
+- **Global Password Show / Hide Eye Toggle (`assets/js/careconnect-ui.js`, `assets/css/careconnect-app.css`):** Automatically adds an accessible `bi-eye` / `bi-eye-slash` toggle button inside every `<input type="password">` across public pages and all 4 portals (Login, Register, Reset Password, Settings, Org Doctors, Admin).
+- **Post-Consultation Doctor Rating System (`doctor_ratings` table, `includes/helpers.php`, `dashboard/userdash/appointments.php`, `psychologist/psychologist-dashboard.php`, `public/organization.php`):**
+  - Members can rate their own completed counseling sessions `1–5` stars with optional anonymous feedback (`UNIQUE(appointment_id)`, IDOR-protected).
+  - Automatically recalculates `users.rating`, displaying live star ratings & review counts on the doctor dashboard and public organization profile pages.
+- **Silent Private Clinical Care Flags (`clinical_flags` table):**
+  - **100% Hidden from Users:** Masked internal `flagged`/`hidden` post statuses as `Pending` across `my-posts.php` and `user-dashboard.php` (`cc_user_visible_post_status()`), and excluded all `clinical_flags` from every user view and GDPR JSON export so members never feel judged or hesitant to share openly.
+  - **Doctor-Raised Private Flags:** Added `Private Care Flag` modal inside `psychologist/session-chat.php` and silent `clinical_flags` creation on `psychologist/psychologist-posts.php` (automatically links `organization_id` when doctor belongs to an organization).
+  - **Scoped Staff Visibility:** Verified doctors see flags anonymously in `public/patient-history.php`; `org_admin` sees **strictly anonymized, org-scoped** alerts inside `org/org-appointments.php` (with `Care Alerts` pill on `org-dashboard.php` & `Mark Resolved`); `super_admin` monitors & resolves all flags across all orgs in `admin/admin-watchlist.php`.
+- Extended `tests/test_v6_features.php` (**64 / 64 PASS**; grand total **296 / 296 PASS** across `102 PHP files — Errors: 0`).
+
+## [6.0.0] — 2026-12-24
+
+### Added
+- **Two-Factor Authentication — RFC 6238 TOTP & Recovery Codes (`includes/totp.php`, `public/verify-2fa.php`):**
+  - Pure PHP, zero-dependency 6-digit TOTP authentication (`SHA-1`, 30s window, `±1` skew tolerance) with **AES-256-GCM secret encryption at rest** using dedicated `.env` key `TOTP_ENC_KEY` (never hardcoded, never sent to external QR APIs).
+  - 8 single-use `XXXX-XXXX` recovery codes stored strictly as SHA-256 hashes; login defers session creation until `public/verify-2fa.php` passes (rate-limited with HTTP `429`).
+  - Integrated into Settings across all 4 portals (Member, Psychologist, Admin/Super Admin, Org Admin).
+- **Offline-Safe SVG Mood Trend & Volume Charts (`includes/charts.php`):**
+  - Added 7/14/30-day interactive inline SVG **Mood Trend Chart** (min/avg/peak/streak + distribution pills) to `dashboard/userdash/user-dashboard.php` and anonymized 14-day trend summary to `public/patient-history.php`.
+  - Added 7/14-day **Session Volume Bar Chart** to `org/org-dashboard.php`.
+- **Installable PWA Support (`manifest.webmanifest`, `public/sw.js`, `public/offline.html`):**
+  - Safe static-only Service Worker: never caches authenticated HTML, PHP APIs, CSRF tokens, or PHI/chat responses; network-first navigation with offline fallback featuring **1166 Helpline**.
+- **Public Verified Partner Centers Directory & Organization Profile (`public/organizations.php`, `public/organization.php`, `public/org-logo.php`):**
+  - Public searchable/filterable directory (`hospital`, `clinic`, `school`, `government`, `ngo`, `other`) with verified badges, operating hours, services, active wellness camps, doctor roster with direct `Book Session` links, and rate-limited + honeypot-protected **Direct / Anonymous Inquiry Form** (`org_inquiries`).
+  - Added `Centers` link in public header & `Partner Centers` link in Member sidebar and dashboard quick pills.
+- **Full Organization Operations Portal Upgrade (`org/`):**
+  - New pages: `org/org-appointments.php` (strictly anonymized booking schedule — zero patient PII), `org/org-inquiries.php` (`new`/`in_progress`/`resolved` workflow, cross-tenant IDOR protected), `org/org-announcements.php` (publish/archive wellness camps & notices), `org/org-profile.php` (public showcase editor, logo upload, `EN/नेपाली` switcher, password & 2FA).
+  - Upgraded `org/org-dashboard.php` (4 KPIs, Session Volume chart, Recent Inquiries, Specialist Workload, Access Activity) and `org/org-doctors.php` (inline schedule/specialization editor + anonymized session counts).
+- **New Automated Test Suite (`tests/test_v6_features.php`):** **52 / 52 PASS** covering unit tests (TOTP crypto, AES-256-GCM, SVG XSS escaping), integration tests (Org portal, public directory, announcements, inquiries, 2FA E2E), security tests (anonymity, cross-tenant IDOR, honeypot, `javascript:` URL block, HTTP `429` rate limit, zero hardcoded secrets).
+
+### Fixed
+- `org/org-profile.php`: Fixed `safe_external_url()` check (`=== null` instead of `=== ''`) so `javascript:` URLs are strictly rejected without overwriting profile visibility.
+- `public/organization.php` & `public/verify-2fa.php`: Preserved real `HTTP 429` response status on rate-limit bursts instead of overwriting with `302` redirect.
+
 ## [5.2.0] — 2026-12-24
 
 ### Added

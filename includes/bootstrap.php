@@ -97,6 +97,8 @@ if (session_status() === PHP_SESSION_NONE && PHP_SAPI !== 'cli') {
 require_once __DIR__ . '/helpers.php';
 require_once __DIR__ . '/i18n.php';
 require_once __DIR__ . '/rate_limit.php';
+require_once __DIR__ . '/totp.php';
+require_once __DIR__ . '/charts.php';
 require_once __DIR__ . '/ws_token.php';
 require_once __DIR__ . '/message_guard.php';
 require_once __DIR__ . '/safety_watch.php';

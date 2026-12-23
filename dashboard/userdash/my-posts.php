@@ -93,14 +93,14 @@ require __DIR__ . '/../../includes/layouts/user_header.php';
                 <a href="<?= e(url('dashboard/userdash/create-post.php')) ?>" class="cc-btn cc-btn-primary" style="margin-top:12px;"><i class="bi bi-pencil-square"></i> Create Post</a>
             </div>
         <?php else: ?>
-            <?php foreach ($posts as $p): ?>
+            <?php foreach ($posts as $p): $visStatus = cc_user_visible_post_status((string)$p['status']); ?>
                 <div class="cc-card">
                     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;">
                         <div>
                             <h3 style="margin:0 0 6px;"><?= e($p['title']) ?></h3>
                             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
                                 <span class="cc-code-pill"><?= e($p['anon_post_code']) ?></span>
-                                <span class="cc-badge cc-badge-<?= e($p['status']) ?>"><?= e(ucfirst($p['status'])) ?></span>
+                                <span class="cc-badge cc-badge-<?= e($visStatus['class']) ?>"><?= e($visStatus['label']) ?></span>
                                 <span class="cc-badge <?= $p['is_anonymous'] ? 'cc-badge-anon' : 'cc-badge-public' ?>">
                                     <i class="bi <?= $p['is_anonymous'] ? 'bi-incognito' : 'bi-person' ?>"></i>
                                     <?= $p['is_anonymous'] ? 'Anonymous' : 'Public' ?>

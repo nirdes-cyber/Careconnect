@@ -78,6 +78,11 @@ if (!function_exists('t')) {
                 'Contact'            => 'सम्पर्क',
                 'Public Site'        => 'मुख्य वेबसाइट',
                 'Health'             => 'सिस्टम स्वास्थ्य',
+                'Partner Centers'    => 'साझेदार संस्थाहरू',
+                'Inquiries'          => 'सोधपुछहरू',
+                'Announcements'      => 'सूचना र शिविर',
+                'Org Profile'        => 'संस्थाको प्रोफाइल',
+                'Public Page'        => 'सार्वजनिक पेज',
             ],
         ];
         $lang = cc_lang();

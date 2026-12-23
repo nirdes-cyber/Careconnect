@@ -5,6 +5,7 @@ $pdo = db();
 
 if (is_post()) {
     require_csrf();
+    handle_2fa_post($admin, 'admin/admin-settings.php');
     $action = $_POST['action'] ?? '';
 
     if ($action === 'site_settings') {
@@ -61,6 +62,7 @@ require __DIR__ . '/../includes/layouts/admin_header.php';
         </div>
 
         <?= render_language_card() ?>
+        <?= render_2fa_card($admin, url('admin/admin-settings.php')) ?>
 
         <div class="cc-form-row" style="align-items:start;">
             <div class="cc-card">

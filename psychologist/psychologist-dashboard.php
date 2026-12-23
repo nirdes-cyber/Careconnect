@@ -21,6 +21,12 @@ $helpfulCount = (int)$stmtHelpful->fetchColumn();
 
 $helpfulPct = $myRepliesCount > 0 ? min(100, (int)round(($helpfulCount / $myRepliesCount) * 100)) : 0;
 
+$ratStmt = $pdo->prepare('SELECT COUNT(*), AVG(rating) FROM doctor_ratings WHERE psychologist_id = ?');
+$ratStmt->execute([$pid]);
+[$ratingCount, $ratingAvgRaw] = $ratStmt->fetch(PDO::FETCH_NUM);
+$ratingCount = (int)$ratingCount;
+$ratingAvg = $ratingCount > 0 ? round((float)$ratingAvgRaw, 1) : 0.0;
+
 // STRICT VERIFICATION & ANONYMITY: Only verified clinicians preview anonymous posts.
 $recentPosts = [];
 if ($user['verification_status'] === 'verified') {
@@ -108,7 +114,7 @@ require __DIR__ . '/../includes/layouts/psych_header.php';
                 <div class="cc-kpi-body">
                     <span class="cc-kpi-label">Replies Given</span>
                     <span class="cc-kpi-value counter" data-target="<?= $myRepliesCount ?>"><?= $myRepliesCount ?></span>
-                    <span class="cc-kpi-sub good"><?= $helpfulCount ?> marked helpful</span>
+                    <span class="cc-kpi-sub good"><?= $helpfulCount ?> marked helpful<?= $ratingCount > 0 ? ' &middot; ' . $ratingAvg . '★ (' . $ratingCount . ')' : '' ?></span>
                 </div>
             </a>
             <a href="<?= e(url('psychologist/psychologist-appointments.php')) ?>" class="cc-kpi-card">

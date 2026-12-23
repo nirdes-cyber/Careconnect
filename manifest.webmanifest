@@ -1,0 +1,25 @@
+{
+  "name": "CareConnect Mental Wellness",
+  "short_name": "CareConnect",
+  "description": "Anonymous mental health support, verified psychologists, and partner wellness centers.",
+  "start_url": "./public/index.php",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#4f46e5",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "./assets/image/logo.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./assets/image/logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

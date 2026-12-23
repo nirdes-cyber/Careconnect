@@ -122,10 +122,27 @@ $orgChk->execute();
 $demoOrgId = (int)($orgChk->fetchColumn() ?: 0);
 if ($demoOrgId === 0) {
     $pdo->prepare(
-        "INSERT INTO organizations (org_code, name, org_type, location, contact_email, contact_phone, status, created_by)
-         VALUES ('ORG-2026-DEMO01', 'CareConnect Model Hospital', 'hospital', 'Ghorahi, Dang, Nepal', 'orgadmin@hospital.com', '+977-082-560000', 'active', ?)"
+        "INSERT INTO organizations (org_code, name, org_type, location, contact_email, contact_phone, tagline, description, services, operating_hours, website, emergency_phone, is_public, status, created_by)
+         VALUES ('ORG-2026-DEMO01', 'CareConnect Model Hospital', 'hospital', 'Ghorahi, Dang, Nepal', 'orgadmin@hospital.com', '+977-082-560000',
+                 'Compassionate, Confidential Mental Wellness Care',
+                 'A verified partner hospital providing anonymous psychological counseling, youth stress support, and clinical guidance across Dang and surrounding districts.',
+                 'Anxiety Counseling,Depression Support,Student Stress Clinic,Sleep Hygiene,Family Therapy',
+                 'Sun–Fri, 9:00 AM – 5:00 PM',
+                 'https://careconnect.example.org',
+                 '1166',
+                 1, 'active', ?)"
     )->execute([$adminId]);
     $demoOrgId = (int)$pdo->lastInsertId();
+}
+
+// Seed 1 sample public wellness announcement for demo org if none exist
+$annChk = $pdo->prepare('SELECT COUNT(*) FROM org_announcements WHERE organization_id = ?');
+$annChk->execute([$demoOrgId]);
+if ((int)$annChk->fetchColumn() === 0) {
+    $pdo->prepare(
+        "INSERT INTO org_announcements (organization_id, title, category, body, event_date, status, created_by)
+         VALUES (?, 'Free Student Mental Wellness Camp', 'Wellness Camp', 'Join our verified clinical psychologists for a free, confidential stress-management and exam anxiety workshop. Anonymous registration available via inquiry form.', ?, 'published', ?)"
+    )->execute([$demoOrgId, date('Y-m-d', strtotime('+7 days')), $adminId]);
 }
 
 $orgAdminId = seed_user([

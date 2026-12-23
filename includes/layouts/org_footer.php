@@ -14,7 +14,8 @@
             <nav class="footer-links" aria-label="Footer links">
                 <a href="<?= e(url('org/org-dashboard.php')) ?>">Dashboard</a>
                 <a href="<?= e(url('org/org-doctors.php')) ?>">Doctors</a>
-                <a href="<?= e(url('org/org-activity.php')) ?>">Access Logs</a>
+                <a href="<?= e(url('org/org-inquiries.php')) ?>">Inquiries</a>
+                <a href="<?= e(url('org/org-profile.php')) ?>">Profile</a>
             </nav>
         </div>
     </footer>
@@ -26,12 +27,18 @@
         <a href="<?= e(url('org/org-doctors.php')) ?>" class="<?= $activeNav === 'doctors' ? 'active' : '' ?>">
             <i class="bi bi-person-badge-fill"></i><span>Doctors</span>
         </a>
-        <a href="<?= e(url('org/org-activity.php')) ?>" class="<?= $activeNav === 'activity' ? 'active' : '' ?>">
-            <i class="bi bi-clock-history"></i><span>Logs</span>
+        <a href="<?= e(url('org/org-appointments.php')) ?>" class="<?= $activeNav === 'appointments' ? 'active' : '' ?>">
+            <i class="bi bi-calendar2-week-fill"></i><span>Appts</span>
+        </a>
+        <a href="<?= e(url('org/org-inquiries.php')) ?>" class="<?= $activeNav === 'inquiries' ? 'active' : '' ?>">
+            <i class="bi bi-chat-square-dots-fill"></i><span>Inquiries</span>
+        </a>
+        <a href="<?= e(url('org/org-profile.php')) ?>" class="<?= $activeNav === 'profile' ? 'active' : '' ?>">
+            <i class="bi bi-building-gear"></i><span>Profile</span>
         </a>
     </nav>
 
-    <script src="<?= e(asset('js/careconnect-ui.js')) ?>?v=2.1"></script>
+    <script src="<?= e(asset('js/careconnect-ui.js')) ?>?v=6.1"></script>
     <script src="<?= e(asset('js/careconnect-live.js')) ?>?v=2.1"></script>
 </body>
 </html>

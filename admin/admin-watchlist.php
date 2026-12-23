@@ -8,6 +8,15 @@ if (is_post()) {
     $action = (string)($_POST['action'] ?? '');
     $targetUid = (int)($_POST['user_id'] ?? 0);
 
+    if ($action === 'resolve_clinical_flag') {
+        $flagId = (int)($_POST['flag_id'] ?? 0);
+        $pdo->prepare("UPDATE clinical_flags SET status = 'resolved', resolved_by = ?, resolved_at = ? WHERE id = ?")
+            ->execute([(int)$admin['id'], sql_now(), $flagId]);
+        log_audit((int)$admin['id'], 'resolve_clinical_flag', 'clinical_flag', $flagId, 'Super Admin resolved private care flag');
+        flash('success', 'Private clinical flag marked as resolved.');
+        redirect('admin/admin-watchlist.php');
+    }
+
     $chk = $pdo->prepare("SELECT id, first_name, last_name FROM users WHERE id = ? AND role = 'user' LIMIT 1");
     $chk->execute([$targetUid]);
     $target = $chk->fetch();
@@ -33,6 +42,19 @@ if (is_post()) {
 }
 
 $watchlist = cc_get_wellness_watchlist(14);
+$clinicalFlags = $pdo->query(
+    "SELECT cf.*, p.first_name AS pat_first, p.last_name AS pat_last, p.email AS pat_email,
+            d.first_name AS doc_first, d.last_name AS doc_last,
+            o.name AS org_name, a.booking_code, po.anon_post_code
+     FROM clinical_flags cf
+     JOIN users p ON p.id = cf.patient_id
+     JOIN users d ON d.id = cf.doctor_id
+     LEFT JOIN organizations o ON o.id = cf.organization_id
+     LEFT JOIN appointments a ON a.id = cf.appointment_id
+     LEFT JOIN posts po ON po.id = cf.post_id
+     ORDER BY CASE WHEN cf.status = 'active' THEN 0 ELSE 1 END, cf.created_at DESC
+     LIMIT 60"
+)->fetchAll();
 $cntCritical = count(array_filter($watchlist, fn($w) => $w['level'] === 'Critical'));
 $cntHigh     = count(array_filter($watchlist, fn($w) => $w['level'] === 'High Priority'));
 $cntWatch    = count(array_filter($watchlist, fn($w) => $w['level'] === 'Watch'));
@@ -147,6 +169,46 @@ require __DIR__ . '/../includes/layouts/admin_header.php';
                         <?php foreach ($w['reasons'] as $reason): ?>
                             <span class="cc-badge cc-badge-anon"><i class="bi bi-dot"></i> <?= e($reason) ?></span>
                         <?php endforeach; ?>
+                    </div>
+                </div>
+            <?php endforeach; endif; ?>
+        </div>
+
+        <div class="cc-card" style="margin-top:20px;border-color:rgba(245,158,11,0.35);">
+            <div class="cc-card-header">
+                <h3><i class="bi bi-flag-fill" style="color:#d97706;"></i> Doctor-Raised Private Care Flags (All Organizations)</h3>
+                <span class="cc-badge cc-badge-pending"><?= count(array_filter($clinicalFlags, fn($f) => $f['status'] === 'active')) ?> active</span>
+            </div>
+            <?php if (!$clinicalFlags): ?>
+                <p style="color:var(--cc-muted);margin:0;">No private care flags raised by doctors yet.</p>
+            <?php else: foreach ($clinicalFlags as $cf): ?>
+                <div class="cc-list-item">
+                    <div class="cc-list-top">
+                        <div>
+                            <span class="cc-badge cc-badge-<?= $cf['flag_level'] === 'critical' ? 'flagged' : ($cf['flag_level'] === 'high' ? 'pending' : 'new') ?>"><?= e(strtoupper($cf['flag_level'])) ?></span>
+                            <strong style="margin-left:6px;"><?= e($cf['pat_first'] . ' ' . $cf['pat_last']) ?></strong>
+                            <span class="cc-code-pill" style="margin-left:4px;"><?= e($cf['flag_label']) ?></span>
+                            <?php if (!empty($cf['org_name'])): ?><span class="cc-badge cc-badge-anon" style="margin-left:4px;"><?= e($cf['org_name']) ?></span><?php endif; ?>
+                            <span class="cc-badge cc-badge-<?= $cf['status'] === 'resolved' ? 'verified' : 'pending' ?>" style="margin-left:4px;"><?= e(ucfirst($cf['status'])) ?></span>
+                        </div>
+                        <div style="display:flex;gap:6px;align-items:center;">
+                            <a href="<?= e(url('public/patient-history.php?user_id=' . (int)$cf['patient_id'])) ?>" class="cc-btn cc-btn-light cc-btn-sm">History</a>
+                            <?php if ($cf['status'] === 'active'): ?>
+                                <form method="POST" style="display:inline;">
+                                    <?= csrf_field() ?>
+                                    <input type="hidden" name="action" value="resolve_clinical_flag">
+                                    <input type="hidden" name="flag_id" value="<?= (int)$cf['id'] ?>">
+                                    <button type="submit" class="cc-btn cc-btn-success cc-btn-sm">Resolve</button>
+                                </form>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+                    <?php if (!empty($cf['note'])): ?><p style="margin:6px 0 4px;font-size:0.88rem;line-height:1.5;"><?= nl2br(e($cf['note'])) ?></p><?php endif; ?>
+                    <div class="cc-list-meta">
+                        <span>Flagged by <?= e($cf['doc_first'] . ' ' . $cf['doc_last']) ?></span>
+                        <?php if (!empty($cf['booking_code'])): ?><span>&bull; <?= e($cf['booking_code']) ?></span><?php endif; ?>
+                        <?php if (!empty($cf['anon_post_code'])): ?><span>&bull; <?= e($cf['anon_post_code']) ?></span><?php endif; ?>
+                        <span>&bull; <?= e(time_ago($cf['created_at'])) ?></span>
                     </div>
                 </div>
             <?php endforeach; endif; ?>

@@ -1,8 +1,8 @@
 # CareConnect — Complete Project Update & Security Report
 
 **Project Title:** CareConnect: Anonymous Mental Health Support and Counseling System  
-**Version:** `v5.2.0` (Multi-Tenant Production-Hardened Release)  
-**Date:** December 23, 2026  
+**Version:** `v6.1.0` (Multi-Tenant, 2FA, Ratings & Silent Clinical Flags Release)  
+**Date:** December 24, 2026  
 **Tech Stack:** Core PHP 8.2 · MySQL (MariaDB / XAMPP) · SQLite (Isolated Automated Tests) · Pure PHP RFC 6455 WebSocket Server · Vanilla JS · Custom Flat CSS Design System  
 **Repository:** `https://github.com/nirdes-cyber/Careconnect.git` (`main`)
 
@@ -39,10 +39,12 @@ CareConnect evolved from a static final-semester prototype (`HealLink`) into a *
 | `v5.0.0` | **Multi-Tenant B2B/B2G SaaS + 7-Day (168h) Auto-Logout + Consultation History:** Added `organizations` table & `users.organization_id`, **Super Admin** tower (`admin/admin-organizations.php`) monitoring all orgs/admins/doctors/users & access grants, isolated **Organization Admin** portal (`org/` for hospitals, clinics, schools, local governments, NGOs — cross-tenant IDOR blocked!), **7-day (`604800s`) persistent login with automatic logout**, and **`public/patient-history.php`** (strictly for verified doctors & Super Admin — zero PII leak for doctors, `403` for users/org admins/unrelated doctors). |
 | `v5.1.0` | **Super Admin Avatar Fix, Complete Favicon Coverage & EN/नेपाली Language Switcher:** Fixed `public/avatar.php` & `public/print-report.php` for `super_admin`, added `rel="icon"` + `apple-touch-icon` to standalone pages (`patient-history.php`, `print-report.php`) and all headers, and built zero-dependency **`EN / नेपाली` language switcher** (`includes/i18n.php`, `public/set-lang.php`) inside User, Psychologist, and Admin Settings. |
 | `v5.2.0` | **Supportive Wellness Watchlist & Early-Care Monitoring:** Added `includes/safety_watch.php` (English / Romanized Nepali / Devanagari distress & crisis signal scorer) and `super_admin`-only `admin/admin-watchlist.php`, dashboard alert card, sidebar badge, instant **1166 Helpline** user banner on crisis posts, and 1-click gentle care outreach. |
+| `v6.0.0` | **2FA/TOTP, SVG Mood Charts, PWA & Full Organization Partner Ecosystem:** Added zero-dependency RFC 6238 **2FA / TOTP** (`includes/totp.php`, `public/verify-2fa.php`, AES-256-GCM encrypted with `.env` `TOTP_ENC_KEY`, 8 SHA-256 recovery codes across all 4 portals), offline-safe **SVG Mood Trend & Volume Charts** (`includes/charts.php`), safe static-only **PWA** (`manifest.webmanifest`, `public/sw.js`, `public/offline.html`), **Public Partner Centers Directory & Profiles** (`public/organizations.php`, `public/organization.php`, `public/org-logo.php`), and upgraded **`org/` Portal** (`org-appointments.php` anonymized, `org-inquiries.php`, `org-announcements.php`, `org-profile.php`, inline doctor schedule editor). Fixed `safe_external_url()` `null` check & HTTP `429` inline rendering. Verified **102 PHP files — 0 errors** and **284 / 284 automated tests PASS**. |
+| `v6.1.0` | **Global Password Eye Toggle, Doctor Star Ratings & Silent Private Care Flags:** Added automatic `bi-eye` / `bi-eye-slash` toggle on every password field (`careconnect-ui.js`, `careconnect-app.css`), **`doctor_ratings`** (`1–5` stars after completed sessions, IDOR-proof, recalculates `users.rating` shown on doctor dashboard & public org pages), and **`clinical_flags`** (strictly invisible to users — post `flagged` masked as `Pending`, excluded from GDPR export; visible to doctors, org_admin scoped/anonymized in `org-appointments.php`, and super_admin in `admin-watchlist.php`). Verified **102 PHP files — 0 errors** and **296 / 296 automated tests PASS**. |
 
 ---
 
-## 3. Database Architecture (17 Normalized Tables)
+## 3. Database Architecture (21 Normalized Tables)
 
 | # | Table | Purpose |
 |---|---|---|

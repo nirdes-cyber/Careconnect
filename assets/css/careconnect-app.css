@@ -349,3 +349,58 @@ body.dark-mode .cc-bar-track { background: #334155; }
 }
 .cc-helpline-box p { margin: 4px 0 0; opacity: 0.9; font-size: 0.9rem; }
 .cc-helpline-box strong { color: #fde68a; }
+
+/* Global Password Show / Hide Toggle */
+.cc-pw-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+.cc-pw-wrap > input {
+  width: 100% !important;
+  padding-right: 42px !important;
+  box-sizing: border-box;
+}
+.cc-pw-toggle {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 30px;
+  height: 30px;
+  border: none;
+  background: transparent;
+  color: #64748b;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  font-size: 1.05rem;
+  padding: 0;
+}
+.cc-pw-toggle:hover { color: #4f46e5; background: rgba(79,70,229,0.08); }
+body.dark-mode .cc-pw-toggle { color: #94a3b8; }
+body.dark-mode .cc-pw-toggle:hover { color: #c7d2fe; background: rgba(99,102,241,0.18); }
+
+/* Post-Consultation Star Rating Picker */
+.cc-star-picker {
+  display: flex;
+  flex-direction: row-reverse;
+  justify-content: flex-end;
+  gap: 6px;
+  margin: 6px 0 12px;
+}
+.cc-star-picker input { display: none; }
+.cc-star-picker label {
+  font-size: 1.75rem;
+  color: #cbd5e1;
+  cursor: pointer;
+  line-height: 1;
+}
+.cc-star-picker input:checked ~ label,
+.cc-star-picker label:hover,
+.cc-star-picker label:hover ~ label {
+  color: #f59e0b;
+}

@@ -89,6 +89,9 @@ $stmtMood = $pdo->prepare('SELECT * FROM mood_logs WHERE user_id = ? ORDER BY id
 $stmtMood->execute([$uid]);
 $latestMood = $stmtMood->fetch();
 
+$chartDays = isset($_GET['mood_days']) && in_array((int)$_GET['mood_days'], [7, 14, 30], true) ? (int)$_GET['mood_days'] : 7;
+$moodChart = cc_mood_chart_data($uid, $chartDays);
+
 $moodOptions = [
     'Great'    => '😄',
     'Good'     => '🙂',
@@ -143,6 +146,7 @@ require __DIR__ . '/../../includes/layouts/user_header.php';
             <a href="<?= e(url('dashboard/userdash/replies.php')) ?>" class="cc-quick-pill"><i class="bi bi-chat-heart"></i> Doctor Replies (<?= $totalReplies ?>)</a>
             <a href="<?= e(url('dashboard/userdash/messages.php')) ?>" class="cc-quick-pill"><i class="bi bi-chat-dots-fill"></i> Messages</a>
             <a href="<?= e(url('dashboard/userdash/reports.php')) ?>" class="cc-quick-pill"><i class="bi bi-file-earmark-medical"></i> My Reports</a>
+            <a href="<?= e(url('public/organizations.php')) ?>" class="cc-quick-pill"><i class="bi bi-buildings"></i> Partner Centers</a>
             <a href="<?= e(url('dashboard/userdash/appointments.php')) ?>" class="cc-quick-pill"><i class="bi bi-calendar3"></i> Sessions (<?= $upcomingAppts ?>)</a>
             <a href="tel:1166" class="cc-quick-pill danger"><i class="bi bi-telephone-fill"></i> Helpline 1166</a>
         </div>
@@ -214,6 +218,37 @@ require __DIR__ . '/../../includes/layouts/user_header.php';
             </form>
         </div>
 
+        <!-- Mood Trend Chart (7 / 14 / 30 days) -->
+        <div class="cc-card" style="margin-bottom:20px;">
+            <div class="cc-card-header" style="flex-wrap:wrap;gap:10px;">
+                <h3><i class="bi bi-graph-up-arrow"></i> Mood Trend (Last <?= $chartDays ?> Days)</h3>
+                <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+                    <?php foreach ([7, 14, 30] as $opt): ?>
+                        <a href="<?= e(url('dashboard/userdash/user-dashboard.php?mood_days=' . $opt)) ?>" class="cc-btn <?= $chartDays === $opt ? 'cc-btn-primary' : 'cc-btn-light' ?> cc-btn-sm"><?= $opt ?>d</a>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+            <?php if ($moodChart['total_entries'] === 0): ?>
+                <p style="color:var(--cc-muted);font-size:0.88rem;margin:0;">Log your first mood check-in above to unlock your private wellness trend graph.</p>
+            <?php else: ?>
+                <div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:10px;font-size:0.84rem;color:var(--cc-muted);">
+                    <span>Avg: <strong style="color:var(--cc-text,#0f172a);"><?= $moodChart['avg'] ?>/100</strong></span>
+                    <span>Low: <strong><?= $moodChart['min'] ?></strong></span>
+                    <span>Peak: <strong><?= $moodChart['max'] ?></strong></span>
+                    <span>Logs: <strong><?= $moodChart['total_entries'] ?></strong></span>
+                    <span>Streak: <strong style="color:#0f766e;"><?= $moodChart['streak_days'] ?> day<?= $moodChart['streak_days'] === 1 ? '' : 's' ?></strong></span>
+                </div>
+                <?= render_mood_trend_svg($moodChart, '#4f46e5') ?>
+                <?php if ($moodChart['counts']): ?>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+                        <?php foreach ($moodChart['counts'] as $mName => $mCnt): ?>
+                            <span class="cc-code-pill"><?= e($mName) ?>: <?= (int)$mCnt ?></span>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
+            <?php endif; ?>
+        </div>
+
         <!-- 2-Column Workspace -->
         <div class="cc-dash-grid">
             <div class="cc-card">
@@ -241,11 +276,11 @@ require __DIR__ . '/../../includes/layouts/user_header.php';
                             <a href="<?= e(url('dashboard/userdash/create-post.php')) ?>" class="cc-btn cc-btn-primary cc-btn-sm" style="margin-top:10px;">Create First Post</a>
                         <?php endif; ?>
                     </div>
-                <?php else: foreach ($recentPosts as $p): ?>
+                <?php else: foreach ($recentPosts as $p): $visStatus = cc_user_visible_post_status((string)$p['status']); ?>
                     <div class="cc-list-item">
                         <div class="cc-list-top">
                             <span class="cc-list-title"><?= e($p['title']) ?></span>
-                            <span class="cc-badge cc-badge-<?= e($p['status']) ?>"><?= e(ucfirst($p['status'])) ?></span>
+                            <span class="cc-badge cc-badge-<?= e($visStatus['class']) ?>"><?= e($visStatus['label']) ?></span>
                         </div>
                         <p class="cc-list-excerpt"><?= e(mb_strimwidth($p['content'], 0, 125, '...')) ?></p>
                         <div class="cc-list-meta">

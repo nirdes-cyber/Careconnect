@@ -5,6 +5,17 @@ $org = $org ?? null;
 $pageTitle = $pageTitle ?? 'Organization Portal';
 $activeNav = $activeNav ?? 'dashboard';
 $avatar = avatar_url($user, 96);
+$openInqBadge = 0;
+$pendingApptOrgBadge = 0;
+if ($org && !empty($org['id'])) {
+    $iqStmt = db()->prepare("SELECT COUNT(*) FROM org_inquiries WHERE organization_id = ? AND status = 'new'");
+    $iqStmt->execute([(int)$org['id']]);
+    $openInqBadge = (int)$iqStmt->fetchColumn();
+
+    $apOrgStmt = db()->prepare("SELECT COUNT(*) FROM appointments a JOIN users u ON u.id = a.psychologist_id WHERE u.organization_id = ? AND a.status = 'pending'");
+    $apOrgStmt->execute([(int)$org['id']]);
+    $pendingApptOrgBadge = (int)$apOrgStmt->fetchColumn();
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -18,10 +29,12 @@ $avatar = avatar_url($user, 96);
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="<?= e(asset('css/admin/admin-dashboard.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset('css/admin/admin-responsive.css')) ?>">
-    <link rel="stylesheet" href="<?= e(asset('css/careconnect-app.css')) ?>?v=3.0">
+    <link rel="stylesheet" href="<?= e(asset('css/careconnect-app.css')) ?>?v=6.1">
     <link rel="stylesheet" href="<?= e(asset('css/careconnect-ui-v2.css')) ?>?v=5.0">
     <link rel="icon" href="<?= e(asset('image/logo.png')) ?>" type="image/png">
     <link rel="apple-touch-icon" href="<?= e(asset('image/logo.png')) ?>">
+    <link rel="manifest" href="<?= e(url('manifest.webmanifest')) ?>">
+    <meta name="theme-color" content="#0f766e">
 </head>
 <body class="has-sidebar">
 <script>try{if(localStorage.getItem('careconnect-sidebar-collapsed')==='1'&&window.innerWidth>1024){document.body.classList.add('sidebar-collapsed');}if(localStorage.getItem('careconnect-theme')==='dark'){document.body.classList.add('dark-mode');}}catch(e){}</script>
@@ -40,23 +53,43 @@ $avatar = avatar_url($user, 96);
 
         <nav class="cc-sb-nav">
             <span class="cc-sb-section"><?= e($org ? mb_strimwidth($org['name'], 0, 22, '…') : 'Organization') ?></span>
-            <a href="<?= e(url('org/org-dashboard.php')) ?>" class="cc-sb-link <?= $activeNav === 'dashboard' ? 'active' : '' ?>" data-tooltip="Dashboard">
-                <i class="bi bi-grid-1x2-fill"></i><span class="cc-sb-label">Dashboard</span>
+            <a href="<?= e(url('org/org-dashboard.php')) ?>" class="cc-sb-link <?= $activeNav === 'dashboard' ? 'active' : '' ?>" data-tooltip="<?= e(t('Dashboard')) ?>">
+                <i class="bi bi-grid-1x2-fill"></i><span class="cc-sb-label"><?= e(t('Dashboard')) ?></span>
             </a>
-            <a href="<?= e(url('org/org-doctors.php')) ?>" class="cc-sb-link <?= $activeNav === 'doctors' ? 'active' : '' ?>" data-tooltip="Doctors & Access">
+            <a href="<?= e(url('org/org-doctors.php')) ?>" class="cc-sb-link <?= $activeNav === 'doctors' ? 'active' : '' ?>" data-tooltip="Doctors &amp; Access">
                 <i class="bi bi-person-badge-fill"></i><span class="cc-sb-label">Doctors &amp; Access</span>
+            </a>
+            <a href="<?= e(url('org/org-appointments.php')) ?>" class="cc-sb-link <?= $activeNav === 'appointments' ? 'active' : '' ?>" data-tooltip="<?= e(t('Appointments')) ?>">
+                <i class="bi bi-calendar2-week-fill"></i><span class="cc-sb-label"><?= e(t('Appointments')) ?></span>
+                <?php if ($pendingApptOrgBadge > 0): ?><span class="cc-sb-badge warn"><?= $pendingApptOrgBadge ?></span><?php endif; ?>
+            </a>
+            <a href="<?= e(url('org/org-inquiries.php')) ?>" class="cc-sb-link <?= $activeNav === 'inquiries' ? 'active' : '' ?>" data-tooltip="<?= e(t('Inquiries')) ?>">
+                <i class="bi bi-chat-square-dots-fill"></i><span class="cc-sb-label"><?= e(t('Inquiries')) ?></span>
+                <?php if ($openInqBadge > 0): ?><span class="cc-sb-badge"><?= $openInqBadge ?></span><?php endif; ?>
+            </a>
+            <a href="<?= e(url('org/org-announcements.php')) ?>" class="cc-sb-link <?= $activeNav === 'announcements' ? 'active' : '' ?>" data-tooltip="<?= e(t('Announcements')) ?>">
+                <i class="bi bi-megaphone-fill"></i><span class="cc-sb-label"><?= e(t('Announcements')) ?></span>
             </a>
             <a href="<?= e(url('org/org-activity.php')) ?>" class="cc-sb-link <?= $activeNav === 'activity' ? 'active' : '' ?>" data-tooltip="Access Logs">
                 <i class="bi bi-clock-history"></i><span class="cc-sb-label">Access Logs</span>
             </a>
-            <span class="cc-sb-section">Account</span>
-            <a href="<?= e(url('public/logout.php')) ?>" class="cc-sb-link logout" data-tooltip="Logout">
-                <i class="bi bi-box-arrow-right"></i><span class="cc-sb-label">Logout</span>
+
+            <span class="cc-sb-section"><?= e(t('Account')) ?></span>
+            <a href="<?= e(url('org/org-profile.php')) ?>" class="cc-sb-link <?= $activeNav === 'profile' ? 'active' : '' ?>" data-tooltip="<?= e(t('Org Profile')) ?>">
+                <i class="bi bi-building-gear"></i><span class="cc-sb-label"><?= e(t('Org Profile')) ?> &amp; 2FA</span>
+            </a>
+            <?php if ($org && !empty($org['org_code'])): ?>
+                <a href="<?= e(url('public/organization.php?code=' . rawurlencode($org['org_code']))) ?>" target="_blank" rel="noopener" class="cc-sb-link" data-tooltip="<?= e(t('Public Page')) ?>">
+                    <i class="bi bi-box-arrow-up-right"></i><span class="cc-sb-label"><?= e(t('Public Page')) ?></span>
+                </a>
+            <?php endif; ?>
+            <a href="<?= e(url('public/logout.php')) ?>" class="cc-sb-link logout" data-tooltip="<?= e(t('Logout')) ?>">
+                <i class="bi bi-box-arrow-right"></i><span class="cc-sb-label"><?= e(t('Logout')) ?></span>
             </a>
         </nav>
 
         <div class="cc-sb-shortcut">
-            <span>Toggle sidebar</span>
+            <span><?= e(t('Toggle sidebar')) ?></span>
             <span class="cc-kbd">Ctrl + B</span>
         </div>
 
@@ -89,6 +122,7 @@ $avatar = avatar_url($user, 96);
                         <i class="bi bi-chevron-down"></i>
                     </button>
                     <div class="nav-dropdown" id="navDropdown">
+                        <a href="<?= e(url('org/org-profile.php')) ?>"><i class="bi bi-building-gear"></i> Org Profile &amp; 2FA</a>
                         <a href="<?= e(url('public/logout.php')) ?>"><i class="bi bi-box-arrow-right"></i> Logout</a>
                     </div>
                 </div>
