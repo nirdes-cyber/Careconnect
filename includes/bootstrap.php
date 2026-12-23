@@ -62,9 +62,10 @@ if (session_status() === PHP_SESSION_NONE && PHP_SAPI !== 'cli') {
     }
     ini_set('session.use_strict_mode', '1');
     ini_set('session.use_only_cookies', '1');
+    ini_set('session.gc_maxlifetime', (string)SESSION_ABSOLUTE_TIMEOUT);
     $isHttps = SESSION_SECURE_COOKIE || (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
     session_set_cookie_params([
-        'lifetime' => 0,
+        'lifetime' => SESSION_ABSOLUTE_TIMEOUT,
         'path'     => '/',
         'httponly' => true,
         'samesite' => SESSION_SAMESITE,
@@ -72,20 +73,33 @@ if (session_status() === PHP_SESSION_NONE && PHP_SAPI !== 'cli') {
     ]);
     session_name(SESSION_COOKIE_NAME);
     session_start();
-    // Server-side idle session timeout (configured via .env SESSION_IDLE_TIMEOUT)
-    if (!empty($_SESSION['_last_activity']) && (time() - (int)$_SESSION['_last_activity']) > SESSION_IDLE_TIMEOUT) {
+
+    $nowTs = time();
+    $sessionExpired = false;
+    // Absolute 7-day (168-hour) login session expiration -> automatic logout
+    if (!empty($_SESSION['user_id']) && !empty($_SESSION['_login_at']) && ($nowTs - (int)$_SESSION['_login_at']) >= SESSION_ABSOLUTE_TIMEOUT) {
+        $sessionExpired = true;
+    }
+    // Idle timeout guard (defaults to 7 days as well, configurable via .env)
+    if (!empty($_SESSION['user_id']) && !empty($_SESSION['_last_activity']) && ($nowTs - (int)$_SESSION['_last_activity']) >= SESSION_IDLE_TIMEOUT) {
+        $sessionExpired = true;
+    }
+    if ($sessionExpired) {
         $_SESSION = [];
         session_regenerate_id(true);
+        $_SESSION['_flashes'] = [['type' => 'warning', 'message' => 'Your 7-day login session has expired. Please log in again.']];
     }
-    $_SESSION['_last_activity'] = time();
+    $_SESSION['_last_activity'] = $nowTs;
 } elseif (session_status() === PHP_SESSION_NONE && !isset($_SESSION)) {
     $_SESSION = [];
 }
 
 require_once __DIR__ . '/helpers.php';
+require_once __DIR__ . '/i18n.php';
 require_once __DIR__ . '/rate_limit.php';
 require_once __DIR__ . '/ws_token.php';
 require_once __DIR__ . '/message_guard.php';
+require_once __DIR__ . '/safety_watch.php';
 require_once __DIR__ . '/payments.php';
 require_once __DIR__ . '/mailer.php';
 require_once __DIR__ . '/uploads.php';

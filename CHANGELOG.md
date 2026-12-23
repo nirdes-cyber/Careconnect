@@ -4,6 +4,32 @@ All notable changes to **CareConnect: Anonymous Mental Health Support and Counse
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [5.2.0] — 2026-12-24
+
+### Added
+- **Supportive Wellness Watchlist & Distress Monitoring (`includes/safety_watch.php`, `admin/admin-watchlist.php`):**
+  - Rule-based early-care engine detecting repeated sad/distressed posts, back-to-back Depression/Anxiety posts, low mood streaks, and English/Romanized-Nepali/Devanagari crisis keywords (last 14 days).
+  - Surfaces a **`Suggested Wellness Monitoring`** alert card on Super Admin Dashboard (`admin/admin-dashboard.php`) and live count badge on left sidebar (`Watchlist`).
+  - Strictly `super_admin`-only page (`org_admin`, doctors, and users blocked) with transparent reasons, Care Priority Score (`0–100`), **1-click `Send Care & 1166`**, `History`, `Profile`, and `Reviewed` audit logging.
+  - Real-time crisis check inside `dashboard/userdash/create-post.php`: alerts Super Admin immediately and shows comforting 24/7 Nepal Helpline **1166** banner to the user right away.
+
+## [5.1.0] — 2026-12-24
+
+### Fixed & Added
+- **Super Admin Avatar Visibility Bug Fix (`public/avatar.php` & `public/print-report.php`):** Updated hardcoded `role === 'admin'` checks to `is_super_admin($viewer)` (plus `org_admin` access for own org's doctors), fixing broken/403 user profile photos when viewed by Super Admin. Also unlinks old replaced avatar files on upload (`dashboard/userdash/profile.php`).
+- **Complete Favicon Coverage:** Added `rel="icon"` and `apple-touch-icon` to standalone pages (`public/patient-history.php`, `public/print-report.php`) and all layout headers (`user_header.php`, `psych_header.php`, `admin_header.php`, `org_header.php`, `public_header.php`).
+- **English ↔ नेपाली Language Switcher (`includes/i18n.php`, `public/set-lang.php`):** Added zero-dependency `EN / नेपाली` selector inside User, Psychologist, and Admin Settings pages (session + 1-year cookie persistence) translating sidebar navigation & common labels smoothly.
+
+## [5.0.0] — 2026-12-24
+
+### Added
+- **7-Day (168-Hour) Persistent Login with Automatic Logout:** Added `SESSION_ABSOLUTE_TIMEOUT=604800` and `SESSION_IDLE_TIMEOUT=604800` (`.env`, `.env.example`, `config/config.php`), `$_SESSION['_login_at']` tracking (`includes/auth.php`), and automatic session destruction + login redirect after 168 hours (`includes/bootstrap.php`).
+- **Multi-Tenant Organizations (B2B / B2G SaaS Ready):** Added `organizations` table and `users.organization_id`, supporting `hospital`, `clinic`, `school`, `government`, `ngo`, and `other` organizations (`database/careconnect.sql`, `database/schema_sqlite.sql`, `database/seed.php`).
+- **Super Admin Tower (`admin/admin-organizations.php`):** Exclusively for `super_admin` (`admin@careconnect.com`) to create organizations, assign `org_admin` accounts, suspend/activate orgs, and monitor **every doctor addition & access grant/revoke** across all organizations.
+- **Isolated Organization Admin Portal (`org/`):** Added `org/org-dashboard.php`, `org/org-doctors.php`, `org/org-activity.php`, and `includes/layouts/org_header.php` / `org_footer.php` strictly isolated to each admin's `organization_id` (zero cross-tenant IDOR; strictly blocked from Super Admin `admin/` tower).
+- **Patient Previous Consultation History (`public/patient-history.php`):** Strictly accessible only to **verified doctors with a clinical relationship** (session/shared report, **zero patient PII leaked**) and **`super_admin`** (`403` for users, org admins, unverified/unrelated doctors). Linked from `psychologist/messages.php`, `psychologist/session-chat.php`, `psychologist/reports.php`, and `admin/admin-view-user.php`.
+- Added automated suite `tests/test_v5_multitenant.php` (**23/23 PASS**; grand total **222/222 PASS** across `87 PHP files — Errors: 0`).
+
 ## [4.3.1] — 2026-12-23
 
 ### Changed

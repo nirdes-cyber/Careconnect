@@ -56,9 +56,11 @@ require __DIR__ . '/../includes/layouts/admin_header.php';
         <div class="page-header">
             <div>
                 <h1>Settings &amp; Inbox</h1>
-                <p>Configure platform details, admin password, and review Contact Us messages</p>
+                <p>Configure language, platform details, admin password, and review Contact Us messages</p>
             </div>
         </div>
+
+        <?= render_language_card() ?>
 
         <div class="cc-form-row" style="align-items:start;">
             <div class="cc-card">

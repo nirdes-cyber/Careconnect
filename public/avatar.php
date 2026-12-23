@@ -13,7 +13,7 @@ if ($uid <= 0) {
     exit;
 }
 
-$stmt = db()->prepare('SELECT id, role, avatar_path FROM users WHERE id = ? LIMIT 1');
+$stmt = db()->prepare('SELECT id, role, organization_id, avatar_path FROM users WHERE id = ? LIMIT 1');
 $stmt->execute([$uid]);
 $row = $stmt->fetch();
 if (!$row || empty($row['avatar_path'])) {
@@ -21,8 +21,9 @@ if (!$row || empty($row['avatar_path'])) {
     exit;
 }
 
-// Allow only owner, admin, or viewing a verified psychologist's avatar
-$allowedViewer = ((int)$viewer['id'] === (int)$row['id']) || ($viewer['role'] === 'admin') || ($row['role'] === 'psychologist');
+// Allow owner, super_admin/admin, org_admin viewing own org doctors, or anyone viewing a verified psychologist
+$sameOrgDoc = ($viewer['role'] === 'org_admin' && $row['role'] === 'psychologist' && !empty($viewer['organization_id']) && (int)$viewer['organization_id'] === (int)($row['organization_id'] ?? 0));
+$allowedViewer = ((int)$viewer['id'] === (int)$row['id']) || is_super_admin($viewer) || $sameOrgDoc || ($row['role'] === 'psychologist');
 if (!$allowedViewer) {
     http_response_code(403);
     exit;

@@ -28,7 +28,7 @@ if (!$r) {
 $allowed = false;
 $hidePatientIdentity = true;
 
-if ($role === 'admin') {
+if (is_super_admin($viewer)) {
     $allowed = true;
     $hidePatientIdentity = false;
 } elseif ($role === 'user' && (int)$r['patient_id'] === $vid) {
@@ -62,6 +62,8 @@ $patientDisplay = $hidePatientIdentity ? 'Anonymous Patient (Identity Protected)
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= e($r['report_code']) ?> | CareConnect Report</title>
+    <link rel="icon" href="<?= e(asset('image/logo.png')) ?>" type="image/png">
+    <link rel="apple-touch-icon" href="<?= e(asset('image/logo.png')) ?>">
     <style>
         body { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; background: #f5f6fc; color: #0f172a; margin: 0; padding: 28px; }
         .sheet { max-width: 780px; margin: 0 auto; background: #fff; border: 1px solid #cbd5e1; border-radius: 16px; padding: 34px; }

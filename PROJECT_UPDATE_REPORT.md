@@ -1,7 +1,7 @@
 # CareConnect — Complete Project Update & Security Report
 
 **Project Title:** CareConnect: Anonymous Mental Health Support and Counseling System  
-**Version:** `v4.3.1` (Production-Hardened Release)  
+**Version:** `v5.2.0` (Multi-Tenant Production-Hardened Release)  
 **Date:** December 23, 2026  
 **Tech Stack:** Core PHP 8.2 · MySQL (MariaDB / XAMPP) · SQLite (Isolated Automated Tests) · Pure PHP RFC 6455 WebSocket Server · Vanilla JS · Custom Flat CSS Design System  
 **Repository:** `https://github.com/nirdes-cyber/Careconnect.git` (`main`)
@@ -36,10 +36,13 @@ CareConnect evolved from a static final-semester prototype (`HealLink`) into a *
 | `v4.1.0` | **Smart Notification Routing** — chat alerts stay strictly in `Messages`; session bookings notify doctors; new user posts notify only verified doctors; newly verified doctors notify all active users (never on unverified registration). |
 | `v4.2.0` | **Atomic Sliding-Window Rate Limiter** across Login (`HTTP 429`), Forgot Password, Register, and Contact forms; **honeypot anti-bot fields**; **trusted-proxy IP handling**; and **COOP / CORP / `X-Permitted-Cross-Domain-Policies` / `CSP-Report-Only`** headers. |
 | `v4.3.0`–`v4.3.1` | **Fixed Sticky Dashboard Footers (`position: fixed; bottom: 0`)** always visible while scrolling up or down (`Ctrl + B` synced `260px` ↔ `76px`, non-overlapping above mobile bottom tab bar) + clickable **`CareConnect · Powered by Aarambha Core Technology`** link (`https://aarambhacoretechnology.com/`, `rel="noopener noreferrer"`) across all 3 dashboard footers and public site footer. |
+| `v5.0.0` | **Multi-Tenant B2B/B2G SaaS + 7-Day (168h) Auto-Logout + Consultation History:** Added `organizations` table & `users.organization_id`, **Super Admin** tower (`admin/admin-organizations.php`) monitoring all orgs/admins/doctors/users & access grants, isolated **Organization Admin** portal (`org/` for hospitals, clinics, schools, local governments, NGOs — cross-tenant IDOR blocked!), **7-day (`604800s`) persistent login with automatic logout**, and **`public/patient-history.php`** (strictly for verified doctors & Super Admin — zero PII leak for doctors, `403` for users/org admins/unrelated doctors). |
+| `v5.1.0` | **Super Admin Avatar Fix, Complete Favicon Coverage & EN/नेपाली Language Switcher:** Fixed `public/avatar.php` & `public/print-report.php` for `super_admin`, added `rel="icon"` + `apple-touch-icon` to standalone pages (`patient-history.php`, `print-report.php`) and all headers, and built zero-dependency **`EN / नेपाली` language switcher** (`includes/i18n.php`, `public/set-lang.php`) inside User, Psychologist, and Admin Settings. |
+| `v5.2.0` | **Supportive Wellness Watchlist & Early-Care Monitoring:** Added `includes/safety_watch.php` (English / Romanized Nepali / Devanagari distress & crisis signal scorer) and `super_admin`-only `admin/admin-watchlist.php`, dashboard alert card, sidebar badge, instant **1166 Helpline** user banner on crisis posts, and 1-click gentle care outreach. |
 
 ---
 
-## 3. Database Architecture (16 Normalized Tables)
+## 3. Database Architecture (17 Normalized Tables)
 
 | # | Table | Purpose |
 |---|---|---|
@@ -59,6 +62,7 @@ CareConnect evolved from a static final-semester prototype (`HealLink`) into a *
 | 14 | `report_shares` | Consent-based doctor-to-doctor sharing with anonymous toggle & instant revoke. |
 | 15 | `payment_transactions` | Payment ledger ready for `eSewa`, `Khalti`, and `Stripe`. |
 | 16 | `message_violations` | Privacy-safe log of blocked link, email, and phone-number attempts. |
+| 17 | `organizations` | Multi-tenant organizations (`hospital`, `clinic`, `school`, `government`, `ngo`, `other`) with scoped `org_admin` & doctor access isolation. |
 
 ---
 
@@ -93,9 +97,10 @@ CareConnect evolved from a static final-semester prototype (`HealLink`) into a *
 
 | Test Suite | Result |
 |---|---|
-| `php tests/check_syntax.php` | **79 PHP files — Errors: 0** |
+| `php tests/check_syntax.php` | **87 PHP files — Errors: 0** |
 | `php tests/run_tests.php` | **149 PASSED \| 0 FAILED** (auth, RBAC, CSRF, XSS, anonymity, reset, pagination, GDPR, chat) |
 | `php tests/test_v4_features.php` | **39 PASSED \| 0 FAILED** (anti-leak guard, post-session chat, auto-report, share/revoke, IDOR, smart notifications) |
+| `php tests/test_v5_multitenant.php` | **23 PASSED \| 0 FAILED** (7-day `168h` session expiry, multi-tenant RBAC, cross-tenant IDOR block, consultation history anonymity & `403` guards) |
 | `php tests/test_websocket.php` | **11 PASSED \| 0 FAILED** (first-frame auth, forged `401`, CSWSH `403`, IDOR `403`, zero PII leak) |
 | `php tests/load_test.php` (Dual-node Round-Robin) | **120 / 120 HTTP 200 (60/60 split), 0 errors, `89.2 req/s`, avg `69.9ms`, p50 `68.5ms`, p95 `138.2ms`** |
 | Live Browser QA (`1280×800` & `390×844`) | **PASS** across User, Psychologist, Admin, sidebar `Ctrl + B`, flat UI, fixed sticky footer (`v4.3.0`), `Aarambha Core Technology` footer branding, Messages, Reports, Payments |
@@ -110,7 +115,8 @@ CareConnect evolved from a static final-semester prototype (`HealLink`) into a *
 3. Optional real-time WebSocket daemon: double-click **`websocket/start-ws.bat`** (or run `php websocket/server.php`). If stopped, chat automatically falls back to 2-second JSON polling.
 4. Press **`Ctrl + B`** inside any dashboard to toggle icon-only sidebar collapse.
 5. **Demo Accounts:**
-   - **Admin:** `admin@careconnect.com` / `Admin@123`
+   - **Super Admin:** `admin@careconnect.com` / `Admin@123`
+   - **Organization Admin (Hospital):** `orgadmin@hospital.com` / `OrgAdmin@123`
    - **Verified Doctor:** `dr.jagadish@careconnect.com` / `Psych@123`
    - **Verified User:** `nirdesh@careconnect.com` / `User@123`
 
@@ -127,6 +133,60 @@ CareConnect evolved from a static final-semester prototype (`HealLink`) into a *
 - [ ] Remove `tests/` and `HealLink/` before exposing the server to the public internet.
 - [ ] Schedule automated daily backups of MySQL database and `uploads/`.
 - [ ] Monitor `public/health.php` from your uptime monitor / load balancer.
+
+---
+
+## 9. Future Feature Roadmap (Recommended Next Updates)
+
+### Priority 1 — Launch-Critical Features
+1. **Live Payment Gateway Activation (`eSewa`, `Khalti`, `Stripe`)**: Wire server-side checkout & signature/webhook verification using the existing `payment_transactions` table and `.env` keys, with automatic invoice PDF receipts.
+2. **Two-Factor Authentication (2FA / TOTP)**: Optional 2FA for Users, **mandatory 2FA** for **Admin** and **Verified Psychologists** (Google Authenticator / Authy compatible) with single-use recovery codes.
+3. **Email Verification & SMTP Integration**: Real SMTP delivery (`PHPMailer` or socket SMTP) for account verification, password resets, appointment reminders, and doctor approval emails.
+4. **Live Appointment Video / Audio Room**: Integrate Jitsi Meet / WebRTC room links generated securely per confirmed appointment (time-limited tokens, never exposing personal emails/phones).
+
+### Priority 2 — Clinical & User Experience Upgrades
+5. **Interactive Mood Analytics Charts**: 7-day / 30-day mood & wellness trend line graphs for members (and anonymized aggregate trend chart for their doctor during sessions).
+6. **Smart Psychologist Matching & Availability Calendar**: Filter doctors by specialization, language (Nepali/English), fee, rating, and real-time open slots instead of fixed slot dropdowns.
+7. **Doctor Ratings & Anonymous Feedback**: Post-session 1–5 star ratings and anonymous reviews visible on booking cards.
+8. **Multi-Language Support (English / Nepali)**: Toggle UI copy between English and नेपाली (`i18n` JSON dictionaries) so more Nepali users feel comfortable seeking help.
+9. **Crisis Keyword Detection & Instant Helpline Banner**: When a post contains high-risk distress words, automatically display the free 24/7 Nepal Helpline (**1166**) banner and flag priority review for admins/doctors.
+10. **Session Reminders & Follow-Up Scheduler**: Automated cron reminders 24h and 1h before counseling appointments.
+11. **PWA (Installable Mobile App Experience)**: Add `manifest.json` + service worker so members and doctors can install CareConnect on Android/iOS home screens with push notifications.
+
+### Priority 3 — Admin & Scale Features
+12. **Admin Security & Violations Dashboard**: Dedicated screen to review `message_violations` trends (repeat link/phone leakers), failed logins, active lockouts, and audit-log filters/CSV export.
+13. **Automated Encrypted Backups**: Daily cron script dumping MySQL + archiving `uploads/` with GPG/AES encryption to off-site cloud storage (S3 / R2 / Google Drive).
+14. **Role-Based Admin Sub-Roles**: Separate `Moderator` (content/reports only) from `Super Admin` (settings/verification/account deletion).
+
+---
+
+## 10. Advanced Security Hardening Guide (Defense Against Hackers)
+
+CareConnect already blocks SQLi, CSRF, XSS, IDOR, unauthorized logins, link/phone leaks, and file exposure. To harden it further for **real-world public deployment**, apply these defense-in-depth layers:
+
+### A. Account & Authentication Defense
+- **Enforce 2FA (TOTP)** on Admin & Psychologist accounts so stolen passwords alone cannot hijack privileged portals.
+- **Session Revocation on Password Change / Logout**: Store a `token_version` integer on `users` and verify it on every HTTP request and WebSocket frame so old cookies and WS tokens die immediately when a user logs out, changes password, or is suspended.
+- **Login Anomaly Alerts**: Email/notify users whenever a login occurs from a new IP/browser device.
+- **Shorten Reset Token Lifetime & Add Captcha**: Keep password-reset tokens to 15–30 minutes and add **Cloudflare Turnstile** (invisible, privacy-friendly CAPTCHA) on Login, Register, Forgot Password, and Contact forms.
+
+### B. Web, API & Server Defense
+- **Upgrade `CSP-Report-Only` → Enforcing `Content-Security-Policy`**: Move inline `<script>` / `<style>` into external `.js`/`.css` files with nonces and remove `'unsafe-inline'`. This stops nearly all XSS even if a bug ever slips in.
+- **HTTPS + HSTS Everywhere + `wss://` WebSocket**: Terminate TLS via Nginx / Cloudflare / Let's Encrypt, force HTTP→HTTPS redirect, keep `SESSION_SECURE=true`, and proxy WebSocket over `wss://`.
+- **Cloudflare / WAF in Front of Origin Server**: Hide the origin server IP, enable DDoS protection, bot-fight mode, and geo/rate-limit rules at the edge before traffic even reaches PHP/MySQL.
+- **Least-Privilege Database Account**: Create a dedicated MySQL user granted only `SELECT, INSERT, UPDATE, DELETE` on `careconnect` (never `root`, never `DROP`/`FILE`/`SUPER`).
+- **Disable Dangerous PHP Functions in `php.ini`**: Set `expose_php = Off`, `display_errors = Off`, and disable unused execution functions (`exec,shell_exec,system,passthru,proc_open,popen`) on web PHP-FPM workers (CLI WebSocket worker remains separate).
+
+### C. File Upload & Privacy Protection
+- **Re-encode Uploaded Images & Scan Documents**: Re-save avatars via GD/Imagick to strip hidden EXIF metadata and polyglot payloads; optionally scan uploaded ID documents with **ClamAV** before admin review.
+- **Encrypt Sensitive Fields at Rest**: Encrypt `id_number`, `emergency_contact`, and sensitive document files at rest using `openssl_encrypt('aes-256-gcm')` or disk-level encryption with keys stored strictly outside webroot (e.g., KMS/Vault/env).
+- **Zero-Log PII Hygiene**: Keep rotating logs in `storage/logs/` (`logrotate`), never log passwords, reset tokens, WS tokens, or raw counseling messages.
+
+### D. Monitoring, Backups & Incident Response
+- **Automated Off-Site Encrypted Backups + Restore Drills**: Test restoring your backup on a separate machine monthly (an untested backup is not a backup!).
+- **Dependency & Security Update Schedule**: Keep OS, Apache/Nginx, PHP, MySQL, and any future Composer/npm packages patched monthly.
+- **Regular Independent Security Testing**: Run authorized checks (e.g., OWASP ZAP baseline scan on a staging copy, code review, and RBAC/IDOR checklist) before every major release.
+- **Uptime & Error Alerting**: Monitor `public/health.php` and alert Admin instantly on repeated `503`, `429` spikes, or database failures.
 
 ---
 

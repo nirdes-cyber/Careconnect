@@ -115,7 +115,9 @@ define('APP_KEY', cc_env('APP_KEY', ''));
 define('SESSION_COOKIE_NAME', cc_env('SESSION_NAME', 'careconnect_sess'));
 define('SESSION_SECURE_COOKIE', filter_var(cc_env('SESSION_SECURE', APP_ENV === 'production' ? 'true' : 'false'), FILTER_VALIDATE_BOOLEAN));
 define('SESSION_SAMESITE', in_array(cc_env('SESSION_SAMESITE', 'Lax'), ['Lax', 'Strict', 'None'], true) ? cc_env('SESSION_SAMESITE', 'Lax') : 'Lax');
-define('SESSION_IDLE_TIMEOUT', max(300, (int)cc_env('SESSION_IDLE_TIMEOUT', '3600')));
+// 7 days (168 hours = 604800 seconds) login lifetime before automatic logout
+define('SESSION_ABSOLUTE_TIMEOUT', max(300, (int)cc_env('SESSION_ABSOLUTE_TIMEOUT', '604800')));
+define('SESSION_IDLE_TIMEOUT', max(300, (int)cc_env('SESSION_IDLE_TIMEOUT', '604800')));
 define('LOGIN_MAX_ATTEMPTS', max(3, (int)cc_env('LOGIN_MAX_ATTEMPTS', '5')));
 define('LOGIN_LOCKOUT_SECONDS', max(60, (int)cc_env('LOGIN_LOCKOUT_SECONDS', '900')));
 define('RATE_LIMIT_REGISTER_MAX', max(5, (int)cc_env('RATE_LIMIT_REGISTER_MAX', '12')));

@@ -1012,7 +1012,7 @@ body.has-sidebar {
 }
 body.has-sidebar main.main-content {
   flex: 1 0 auto;
-  padding-bottom: 86px !important;
+  padding-bottom: 92px !important;
 }
 footer.main-footer.cc-footer {
   position: fixed;
@@ -1023,7 +1023,7 @@ footer.main-footer.cc-footer {
   flex-shrink: 0;
   margin: 0 !important;
   width: auto !important;
-  padding: 11px 26px !important;
+  padding: 9px 20px !important;
   border-top: 1px solid var(--cc-border) !important;
   border-left: none !important;
   border-right: none !important;
@@ -1178,10 +1178,11 @@ footer.main-footer.cc-footer .footer-links a {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 6px 12px;
+  padding: 5px 10px;
   border-radius: 999px;
-  font-size: 0.8rem !important;
+  font-size: 0.77rem !important;
   font-weight: 600 !important;
+  white-space: nowrap;
   color: var(--cc-text-secondary) !important;
   text-decoration: none !important;
   background: rgba(255, 255, 255, 0.65);

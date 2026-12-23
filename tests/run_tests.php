@@ -71,7 +71,7 @@ $seedOut2 = run_seeder($root, $testDbPath);
 assert_true(str_contains($seedOut2, '[OK] Seed data ready.'), 'Seeder is idempotent on re-run', $seedOut2);
 
 $pdo = db();
-assert_true((int)$pdo->query('SELECT COUNT(*) FROM users')->fetchColumn() === 6, '6 seeded users exist');
+assert_true((int)$pdo->query('SELECT COUNT(*) FROM users')->fetchColumn() === 7, '7 seeded users exist (incl. org_admin)');
 assert_true((int)$pdo->query('SELECT COUNT(*) FROM posts')->fetchColumn() === 3, '3 seeded posts exist');
 
 echo "\n=== 2. Auth & Unique Identity Verification ===\n";

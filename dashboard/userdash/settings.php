@@ -106,10 +106,12 @@ require __DIR__ . '/../../includes/layouts/user_header.php';
 ?>
         <div class="page-header">
             <div>
-                <h1>Settings</h1>
-                <p>Manage your privacy defaults, notifications, data rights, and account security</p>
+                <h1><?= e(t('Settings')) ?></h1>
+                <p>Manage your privacy defaults, notifications, language, data rights, and account security</p>
             </div>
         </div>
+
+        <?= render_language_card() ?>
 
         <div class="cc-form-row" style="align-items:start;">
             <div class="cc-card">

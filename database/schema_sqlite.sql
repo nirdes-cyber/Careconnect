@@ -9,7 +9,8 @@ CREATE TABLE IF NOT EXISTS users (
   email TEXT NOT NULL UNIQUE,
   phone TEXT DEFAULT NULL UNIQUE,
   password_hash TEXT NOT NULL,
-  role TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('user','psychologist','admin')),
+  role TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('user','psychologist','org_admin','admin','super_admin')),
+  organization_id INTEGER DEFAULT NULL,
   status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','pending','suspended','inactive')),
   verification_status TEXT NOT NULL DEFAULT 'unverified' CHECK (verification_status IN ('unverified','pending','verified','rejected')),
   id_type TEXT DEFAULT NULL,
@@ -245,4 +246,19 @@ CREATE TABLE IF NOT EXISTS message_violations (
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   FOREIGN KEY (appointment_id) REFERENCES appointments(id) ON DELETE SET NULL,
   FOREIGN KEY (sender_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS organizations (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  org_code TEXT NOT NULL UNIQUE,
+  name TEXT NOT NULL,
+  org_type TEXT NOT NULL DEFAULT 'hospital' CHECK (org_type IN ('hospital','clinic','school','government','ngo','other')),
+  location TEXT DEFAULT NULL,
+  contact_email TEXT DEFAULT NULL,
+  contact_phone TEXT DEFAULT NULL,
+  status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','suspended')),
+  created_by INTEGER DEFAULT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+  FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
 );

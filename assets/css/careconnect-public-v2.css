@@ -26,6 +26,7 @@ nav {
   font-family: 'Plus Jakarta Sans', sans-serif !important;
   font-weight: 600 !important;
   border-radius: 10px !important;
+  white-space: nowrap !important;
   transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
 .nav__links li a.active {

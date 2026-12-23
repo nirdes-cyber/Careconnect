@@ -15,6 +15,7 @@ $openReports = (int)$pdo->query("SELECT COUNT(*) FROM reports WHERE status = 'op
 $totalReports = (int)$pdo->query('SELECT COUNT(*) FROM reports')->fetchColumn();
 $totalAppts = (int)$pdo->query('SELECT COUNT(*) FROM appointments')->fetchColumn();
 $unreadMsgs = (int)$pdo->query("SELECT COUNT(*) FROM contact_messages WHERE status = 'unread'")->fetchColumn();
+$watchlistPreview = cc_get_wellness_watchlist(14);
 
 $userVerifPct = $totalUsers > 0 ? (int)round(($verifiedUsers / $totalUsers) * 100) : 0;
 $psychVerifPct = $totalPsychs > 0 ? (int)round(($verifiedPsychs / $totalPsychs) * 100) : 0;
@@ -59,12 +60,39 @@ require __DIR__ . '/../includes/layouts/admin_header.php';
 
         <!-- Quick Ops Pills -->
         <div class="cc-quick-pill-bar">
+            <a href="<?= e(url('admin/admin-watchlist.php')) ?>" class="cc-quick-pill <?= $watchlistPreview ? 'danger' : '' ?>"><i class="bi bi-heart-pulse-fill"></i> Watchlist (<?= count($watchlistPreview) ?>)</a>
+            <a href="<?= e(url('admin/admin-organizations.php')) ?>" class="cc-quick-pill"><i class="bi bi-buildings"></i> Organizations</a>
             <a href="<?= e(url('admin/admin-users.php?verification=pending')) ?>" class="cc-quick-pill"><i class="bi bi-person-check"></i> Pending Users (<?= $pendingUsers ?>)</a>
             <a href="<?= e(url('admin/admin-psychologists.php?verification=pending')) ?>" class="cc-quick-pill"><i class="bi bi-award"></i> Pending Doctors (<?= $pendingPsychs ?>)</a>
             <a href="<?= e(url('admin/admin-reports.php')) ?>" class="cc-quick-pill"><i class="bi bi-bar-chart-line"></i> Analytics &amp; CSV</a>
             <a href="<?= e(url('admin/admin-settings.php#messages')) ?>" class="cc-quick-pill"><i class="bi bi-envelope"></i> Inbox (<?= $unreadMsgs ?>)</a>
             <span class="cc-quick-pill cc-quick-pill-static"><i class="bi bi-broadcast"></i> WS <?= WS_ENABLED ? 'Configured' : 'Disabled' ?></span>
         </div>
+
+        <?php if ($watchlistPreview): ?>
+        <!-- Supportive Wellness Watchlist Alert Card -->
+        <div class="cc-card" style="margin-bottom:20px;border-left:4px solid #e11d48 !important;">
+            <div class="cc-card-header">
+                <h3><i class="bi bi-heart-pulse-fill"></i> Suggested Wellness Monitoring (<?= count($watchlistPreview) ?> Member<?= count($watchlistPreview) === 1 ? '' : 's' ?>)</h3>
+                <a href="<?= e(url('admin/admin-watchlist.php')) ?>" class="cc-link-more">Open Watchlist <i class="bi bi-arrow-right"></i></a>
+            </div>
+            <?php foreach (array_slice($watchlistPreview, 0, 3) as $wp):
+                $wCls = $wp['level'] === 'Critical' ? 'flagged' : ($wp['level'] === 'High Priority' ? 'pending' : 'new');
+            ?>
+                <div class="cc-list-item" style="padding:11px 14px;">
+                    <div class="cc-list-top" style="align-items:center;">
+                        <div>
+                            <span class="cc-list-title"><?= e($wp['name']) ?></span>
+                            <span class="cc-badge cc-badge-<?= e($wCls) ?>" style="margin-left:6px;"><?= e($wp['level']) ?></span>
+                            <span class="cc-code-pill" style="margin-left:4px;">Score <?= (int)$wp['care_score'] ?>/100</span>
+                            <div class="cc-list-meta" style="margin-top:3px;"><?= e(implode(' · ', $wp['reasons'])) ?></div>
+                        </div>
+                        <a href="<?= e(url('admin/admin-watchlist.php')) ?>" class="cc-btn cc-btn-primary cc-btn-sm">Check In</a>
+                    </div>
+                </div>
+            <?php endforeach; ?>
+        </div>
+        <?php endif; ?>
 
         <!-- Clean Flat KPI Strip -->
         <section class="cc-kpi-grid">

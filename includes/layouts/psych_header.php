@@ -33,6 +33,7 @@ $pendingApptBadge = (int)$stmtPa->fetchColumn();
     <link rel="stylesheet" href="<?= e(asset('css/careconnect-app.css')) ?>?v=3.0">
     <link rel="stylesheet" href="<?= e(asset('css/careconnect-ui-v2.css')) ?>?v=4.3.1">
     <link rel="icon" href="<?= e(asset('image/logo.png')) ?>" type="image/png">
+    <link rel="apple-touch-icon" href="<?= e(asset('image/logo.png')) ?>">
 </head>
 <body class="has-sidebar">
 <script>try{if(localStorage.getItem('careconnect-sidebar-collapsed')==='1'&&window.innerWidth>1024){document.body.classList.add('sidebar-collapsed');}if(localStorage.getItem('careconnect-theme')==='dark'){document.body.classList.add('dark-mode');}}catch(e){}</script>
@@ -51,45 +52,45 @@ $pendingApptBadge = (int)$stmtPa->fetchColumn();
         </div>
 
         <nav class="cc-sb-nav">
-            <span class="cc-sb-section">Clinical Portal</span>
-            <a href="<?= e(url('psychologist/psychologist-dashboard.php')) ?>" class="cc-sb-link <?= $activeNav === 'dashboard' ? 'active' : '' ?>" data-tooltip="Dashboard">
-                <i class="bi bi-grid-1x2-fill"></i><span class="cc-sb-label">Dashboard</span>
+            <span class="cc-sb-section"><?= e(t('Clinical Portal')) ?></span>
+            <a href="<?= e(url('psychologist/psychologist-dashboard.php')) ?>" class="cc-sb-link <?= $activeNav === 'dashboard' ? 'active' : '' ?>" data-tooltip="<?= e(t('Dashboard')) ?>">
+                <i class="bi bi-grid-1x2-fill"></i><span class="cc-sb-label"><?= e(t('Dashboard')) ?></span>
             </a>
-            <a href="<?= e(url('psychologist/psychologist-posts.php')) ?>" class="cc-sb-link <?= $activeNav === 'posts' ? 'active' : '' ?>" data-tooltip="Anonymous Posts">
-                <i class="bi bi-journal-text"></i><span class="cc-sb-label">Anonymous Posts</span>
+            <a href="<?= e(url('psychologist/psychologist-posts.php')) ?>" class="cc-sb-link <?= $activeNav === 'posts' ? 'active' : '' ?>" data-tooltip="<?= e(t('Anonymous Posts')) ?>">
+                <i class="bi bi-journal-text"></i><span class="cc-sb-label"><?= e(t('Anonymous Posts')) ?></span>
                 <?php if ($newPostsBadge > 0): ?><span class="cc-sb-badge"><?= $newPostsBadge ?></span><?php endif; ?>
             </a>
-            <a href="<?= e(url('psychologist/psychologist-replies.php')) ?>" class="cc-sb-link <?= $activeNav === 'replies' ? 'active' : '' ?>" data-tooltip="My Replies">
-                <i class="bi bi-chat-left-heart-fill"></i><span class="cc-sb-label">My Replies</span>
+            <a href="<?= e(url('psychologist/psychologist-replies.php')) ?>" class="cc-sb-link <?= $activeNav === 'replies' ? 'active' : '' ?>" data-tooltip="<?= e(t('My Replies')) ?>">
+                <i class="bi bi-chat-left-heart-fill"></i><span class="cc-sb-label"><?= e(t('My Replies')) ?></span>
             </a>
-            <a href="<?= e(url('psychologist/messages.php')) ?>" class="cc-sb-link <?= $activeNav === 'messages' ? 'active' : '' ?>" data-tooltip="Messages">
-                <i class="bi bi-chat-dots-fill"></i><span class="cc-sb-label">Messages</span>
+            <a href="<?= e(url('psychologist/messages.php')) ?>" class="cc-sb-link <?= $activeNav === 'messages' ? 'active' : '' ?>" data-tooltip="<?= e(t('Messages')) ?>">
+                <i class="bi bi-chat-dots-fill"></i><span class="cc-sb-label"><?= e(t('Messages')) ?></span>
                 <?php if ($unreadChatCount > 0): ?><span class="cc-sb-badge"><?= $unreadChatCount ?></span><?php endif; ?>
             </a>
-            <a href="<?= e(url('psychologist/psychologist-appointments.php')) ?>" class="cc-sb-link <?= $activeNav === 'appointments' ? 'active' : '' ?>" data-tooltip="Appointments">
-                <i class="bi bi-calendar2-check-fill"></i><span class="cc-sb-label">Appointments</span>
+            <a href="<?= e(url('psychologist/psychologist-appointments.php')) ?>" class="cc-sb-link <?= $activeNav === 'appointments' ? 'active' : '' ?>" data-tooltip="<?= e(t('Appointments')) ?>">
+                <i class="bi bi-calendar2-check-fill"></i><span class="cc-sb-label"><?= e(t('Appointments')) ?></span>
                 <?php if ($pendingApptBadge > 0): ?><span class="cc-sb-badge warn"><?= $pendingApptBadge ?></span><?php endif; ?>
             </a>
-            <a href="<?= e(url('psychologist/reports.php')) ?>" class="cc-sb-link <?= $activeNav === 'reports' ? 'active' : '' ?>" data-tooltip="Patient Reports">
-                <i class="bi bi-file-earmark-medical-fill"></i><span class="cc-sb-label">Patient Reports</span>
+            <a href="<?= e(url('psychologist/reports.php')) ?>" class="cc-sb-link <?= $activeNav === 'reports' ? 'active' : '' ?>" data-tooltip="<?= e(t('Patient Reports')) ?>">
+                <i class="bi bi-file-earmark-medical-fill"></i><span class="cc-sb-label"><?= e(t('Patient Reports')) ?></span>
             </a>
-            <a href="<?= e(url('psychologist/earnings.php')) ?>" class="cc-sb-link <?= $activeNav === 'earnings' ? 'active' : '' ?>" data-tooltip="Earnings">
-                <i class="bi bi-cash-stack"></i><span class="cc-sb-label">Earnings</span>
+            <a href="<?= e(url('psychologist/earnings.php')) ?>" class="cc-sb-link <?= $activeNav === 'earnings' ? 'active' : '' ?>" data-tooltip="<?= e(t('Earnings')) ?>">
+                <i class="bi bi-cash-stack"></i><span class="cc-sb-label"><?= e(t('Earnings')) ?></span>
             </a>
-            <a href="<?= e(url('psychologist/psychologist-notifications.php')) ?>" class="cc-sb-link <?= $activeNav === 'notifications' ? 'active' : '' ?>" data-tooltip="Notifications">
-                <i class="bi bi-bell-fill"></i><span class="cc-sb-label">Notifications</span>
+            <a href="<?= e(url('psychologist/psychologist-notifications.php')) ?>" class="cc-sb-link <?= $activeNav === 'notifications' ? 'active' : '' ?>" data-tooltip="<?= e(t('Notifications')) ?>">
+                <i class="bi bi-bell-fill"></i><span class="cc-sb-label"><?= e(t('Notifications')) ?></span>
                 <?php if ($unreadCount > 0): ?><span class="cc-sb-badge"><?= $unreadCount ?></span><?php endif; ?>
             </a>
 
-            <span class="cc-sb-section">Account</span>
-            <a href="<?= e(url('psychologist/psychologist-profile.php')) ?>" class="cc-sb-link <?= $activeNav === 'profile' ? 'active' : '' ?>" data-tooltip="Profile">
-                <i class="bi bi-person-badge-fill"></i><span class="cc-sb-label">Profile</span>
+            <span class="cc-sb-section"><?= e(t('Account')) ?></span>
+            <a href="<?= e(url('psychologist/psychologist-profile.php')) ?>" class="cc-sb-link <?= $activeNav === 'profile' ? 'active' : '' ?>" data-tooltip="<?= e(t('Profile')) ?>">
+                <i class="bi bi-person-badge-fill"></i><span class="cc-sb-label"><?= e(t('Profile')) ?></span>
             </a>
-            <a href="<?= e(url('psychologist/psychologist-settings.php')) ?>" class="cc-sb-link <?= $activeNav === 'settings' ? 'active' : '' ?>" data-tooltip="Settings">
-                <i class="bi bi-gear"></i><span class="cc-sb-label">Settings</span>
+            <a href="<?= e(url('psychologist/psychologist-settings.php')) ?>" class="cc-sb-link <?= $activeNav === 'settings' ? 'active' : '' ?>" data-tooltip="<?= e(t('Settings')) ?>">
+                <i class="bi bi-gear"></i><span class="cc-sb-label"><?= e(t('Settings')) ?></span>
             </a>
-            <a href="<?= e(url('public/logout.php')) ?>" class="cc-sb-link logout" data-tooltip="Logout">
-                <i class="bi bi-box-arrow-right"></i><span class="cc-sb-label">Logout</span>
+            <a href="<?= e(url('public/logout.php')) ?>" class="cc-sb-link logout" data-tooltip="<?= e(t('Logout')) ?>">
+                <i class="bi bi-box-arrow-right"></i><span class="cc-sb-label"><?= e(t('Logout')) ?></span>
             </a>
         </nav>
 

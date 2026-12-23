@@ -21,7 +21,8 @@ CREATE TABLE IF NOT EXISTS `users` (
   `email` VARCHAR(150) NOT NULL,
   `phone` VARCHAR(30) DEFAULT NULL,
   `password_hash` VARCHAR(255) NOT NULL,
-  `role` ENUM('user','psychologist','admin') NOT NULL DEFAULT 'user',
+  `role` ENUM('user','psychologist','org_admin','admin','super_admin') NOT NULL DEFAULT 'user',
+  `organization_id` INT UNSIGNED DEFAULT NULL,
   `status` ENUM('active','pending','suspended','inactive') NOT NULL DEFAULT 'active',
   `verification_status` ENUM('unverified','pending','verified','rejected') NOT NULL DEFAULT 'unverified',
   `id_type` VARCHAR(50) DEFAULT NULL,
@@ -358,4 +359,25 @@ CREATE TABLE IF NOT EXISTS `message_violations` (
   KEY `idx_mv_sender` (`sender_id`, `created_at`),
   CONSTRAINT `fk_mv_appt` FOREIGN KEY (`appointment_id`) REFERENCES `appointments` (`id`) ON DELETE SET NULL,
   CONSTRAINT `fk_mv_sender` FOREIGN KEY (`sender_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ------------------------------------------------------------
+-- 17. organizations (Multi-Tenant Hospitals, Clinics, Schools, Gov, NGOs)
+-- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `organizations` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `org_code` VARCHAR(28) NOT NULL,
+  `name` VARCHAR(160) NOT NULL,
+  `org_type` ENUM('hospital','clinic','school','government','ngo','other') NOT NULL DEFAULT 'hospital',
+  `location` VARCHAR(180) DEFAULT NULL,
+  `contact_email` VARCHAR(150) DEFAULT NULL,
+  `contact_phone` VARCHAR(30) DEFAULT NULL,
+  `status` ENUM('active','suspended') NOT NULL DEFAULT 'active',
+  `created_by` INT UNSIGNED DEFAULT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_org_code` (`org_code`),
+  KEY `idx_org_status` (`status`),
+  CONSTRAINT `fk_org_creator` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

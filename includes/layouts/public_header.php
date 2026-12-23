@@ -24,6 +24,7 @@ $loggedInUser = current_user();
   <link rel="stylesheet" href="<?= e(asset('css/careconnect-app.css')) ?>?v=2.2" />
   <link rel="stylesheet" href="<?= e(asset('css/careconnect-public-v2.css')) ?>?v=2.2" />
   <link rel="icon" href="<?= e(asset('image/logo.png')) ?>" type="image/png" />
+  <link rel="apple-touch-icon" href="<?= e(asset('image/logo.png')) ?>" />
   <title><?= e($pageTitle) ?> | CareConnect</title>
 </head>
 <body>

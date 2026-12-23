@@ -37,10 +37,17 @@ function is_logged_in(): bool
 function dashboard_path_for_role(string $role): string
 {
     return match ($role) {
+        'super_admin'  => 'admin/admin-dashboard.php',
         'admin'        => 'admin/admin-dashboard.php',
+        'org_admin'    => 'org/org-dashboard.php',
         'psychologist' => 'psychologist/psychologist-dashboard.php',
         default        => 'dashboard/userdash/user-dashboard.php',
     };
+}
+
+function is_super_admin(?array $user): bool
+{
+    return $user !== null && in_array($user['role'], ['super_admin', 'admin'], true);
 }
 
 function redirect_by_role(array $user): never
@@ -62,6 +69,10 @@ function require_role(string|array $roles): array
 {
     $user = require_login();
     $allowed = is_array($roles) ? $roles : [$roles];
+    // Allow super_admin on legacy 'admin' routes while strictly keeping org_admin isolated
+    if (in_array('admin', $allowed, true) && !in_array('super_admin', $allowed, true)) {
+        $allowed[] = 'super_admin';
+    }
     if (!in_array($user['role'], $allowed, true)) {
         flash('error', 'You do not have permission to access that area.');
         redirect_by_role($user);
@@ -197,6 +208,8 @@ function attempt_login(string $email, string $password): array
 
     $_SESSION['user_id'] = (int)$user['id'];
     $_SESSION['user_role'] = $user['role'];
+    $_SESSION['_login_at'] = time();
+    $_SESSION['_last_activity'] = time();
 
     $upd = db()->prepare('UPDATE users SET last_login_at = ? WHERE id = ?');
     $upd->execute([sql_now(), (int)$user['id']]);

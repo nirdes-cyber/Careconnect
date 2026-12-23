@@ -111,10 +111,35 @@ $adminId = seed_user([
     'email'      => 'admin@careconnect.com',
     'phone'      => '+977-9800000001',
     'password'   => 'Admin@123',
-    'role'       => 'admin',
+    'role'       => 'super_admin',
     'status'     => 'active',
     'verification_status' => 'verified',
 ]);
+
+// Seed demo Organization (Hospital) + Organization Admin
+$orgChk = $pdo->prepare("SELECT id FROM organizations WHERE org_code = 'ORG-2026-DEMO01' LIMIT 1");
+$orgChk->execute();
+$demoOrgId = (int)($orgChk->fetchColumn() ?: 0);
+if ($demoOrgId === 0) {
+    $pdo->prepare(
+        "INSERT INTO organizations (org_code, name, org_type, location, contact_email, contact_phone, status, created_by)
+         VALUES ('ORG-2026-DEMO01', 'CareConnect Model Hospital', 'hospital', 'Ghorahi, Dang, Nepal', 'orgadmin@hospital.com', '+977-082-560000', 'active', ?)"
+    )->execute([$adminId]);
+    $demoOrgId = (int)$pdo->lastInsertId();
+}
+
+$orgAdminId = seed_user([
+    'first_name' => 'Hospital',
+    'last_name'  => 'Admin',
+    'username'   => 'hospital_admin',
+    'email'      => 'orgadmin@hospital.com',
+    'phone'      => '+977-9800000099',
+    'password'   => 'OrgAdmin@123',
+    'role'       => 'org_admin',
+    'status'     => 'active',
+    'verification_status' => 'verified',
+]);
+$pdo->prepare('UPDATE users SET organization_id = ? WHERE id = ? AND organization_id IS NULL')->execute([$demoOrgId, $orgAdminId]);
 
 $psych1Id = seed_user([
     'first_name' => 'Dr. Jagadish',
@@ -133,6 +158,7 @@ $psych1Id = seed_user([
     'availability'     => 'Sun–Fri, 10 AM – 5 PM',
     'bio'              => 'Specializing in anxiety, academic stress, depression, and youth counseling.',
 ]);
+$pdo->prepare('UPDATE users SET organization_id = ? WHERE id = ? AND organization_id IS NULL')->execute([$demoOrgId, $psych1Id]);
 
 $psych2Id = seed_user([
     'first_name' => 'Dr. Ashma',

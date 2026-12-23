@@ -7,6 +7,7 @@ $extraCss = $extraCss ?? [];
 $avatar = avatar_url($user, 96);
 $openReportsCount = (int)db()->query("SELECT COUNT(*) FROM reports WHERE status = 'open'")->fetchColumn();
 $pendingPsychCount = (int)db()->query("SELECT COUNT(*) FROM users WHERE role = 'psychologist' AND verification_status = 'pending'")->fetchColumn();
+$watchlistCount = count(cc_get_wellness_watchlist(14));
 $adminUnreadNotifs = unread_notification_count((int)$user['id']);
 ?>
 <!DOCTYPE html>
@@ -25,8 +26,9 @@ $adminUnreadNotifs = unread_notification_count((int)$user['id']);
         <link rel="stylesheet" href="<?= e(asset($css)) ?>">
     <?php endforeach; ?>
     <link rel="stylesheet" href="<?= e(asset('css/careconnect-app.css')) ?>?v=3.0">
-    <link rel="stylesheet" href="<?= e(asset('css/careconnect-ui-v2.css')) ?>?v=4.3.1">
+    <link rel="stylesheet" href="<?= e(asset('css/careconnect-ui-v2.css')) ?>?v=5.0">
     <link rel="icon" href="<?= e(asset('image/logo.png')) ?>" type="image/png">
+    <link rel="apple-touch-icon" href="<?= e(asset('image/logo.png')) ?>">
 </head>
 <body class="has-sidebar">
 <script>try{if(localStorage.getItem('careconnect-sidebar-collapsed')==='1'&&window.innerWidth>1024){document.body.classList.add('sidebar-collapsed');}if(localStorage.getItem('careconnect-theme')==='dark'){document.body.classList.add('dark-mode');}}catch(e){}</script>
@@ -45,35 +47,42 @@ $adminUnreadNotifs = unread_notification_count((int)$user['id']);
         </div>
 
         <nav class="cc-sb-nav">
-            <span class="cc-sb-section">Management</span>
-            <a href="<?= e(url('admin/admin-dashboard.php')) ?>" class="cc-sb-link <?= $activeNav === 'dashboard' ? 'active' : '' ?>" data-tooltip="Dashboard">
-                <i class="bi bi-grid-1x2-fill"></i><span class="cc-sb-label">Dashboard</span>
+            <span class="cc-sb-section"><?= e(t('Management')) ?></span>
+            <a href="<?= e(url('admin/admin-dashboard.php')) ?>" class="cc-sb-link <?= $activeNav === 'dashboard' ? 'active' : '' ?>" data-tooltip="<?= e(t('Dashboard')) ?>">
+                <i class="bi bi-grid-1x2-fill"></i><span class="cc-sb-label"><?= e(t('Dashboard')) ?></span>
             </a>
-            <a href="<?= e(url('admin/admin-users.php')) ?>" class="cc-sb-link <?= $activeNav === 'users' ? 'active' : '' ?>" data-tooltip="Users">
-                <i class="bi bi-people-fill"></i><span class="cc-sb-label">Users</span>
+            <a href="<?= e(url('admin/admin-organizations.php')) ?>" class="cc-sb-link <?= $activeNav === 'organizations' ? 'active' : '' ?>" data-tooltip="<?= e(t('Organizations')) ?>">
+                <i class="bi bi-buildings-fill"></i><span class="cc-sb-label"><?= e(t('Organizations')) ?></span>
             </a>
-            <a href="<?= e(url('admin/admin-psychologists.php')) ?>" class="cc-sb-link <?= $activeNav === 'psychologists' ? 'active' : '' ?>" data-tooltip="Psychologists">
-                <i class="bi bi-person-badge-fill"></i><span class="cc-sb-label">Psychologists</span>
+            <a href="<?= e(url('admin/admin-watchlist.php')) ?>" class="cc-sb-link <?= $activeNav === 'watchlist' ? 'active' : '' ?>" data-tooltip="<?= e(t('Watchlist')) ?>">
+                <i class="bi bi-heart-pulse-fill"></i><span class="cc-sb-label"><?= e(t('Watchlist')) ?></span>
+                <?php if ($watchlistCount > 0): ?><span class="cc-sb-badge"><?= $watchlistCount ?></span><?php endif; ?>
+            </a>
+            <a href="<?= e(url('admin/admin-users.php')) ?>" class="cc-sb-link <?= $activeNav === 'users' ? 'active' : '' ?>" data-tooltip="<?= e(t('Users')) ?>">
+                <i class="bi bi-people-fill"></i><span class="cc-sb-label"><?= e(t('Users')) ?></span>
+            </a>
+            <a href="<?= e(url('admin/admin-psychologists.php')) ?>" class="cc-sb-link <?= $activeNav === 'psychologists' ? 'active' : '' ?>" data-tooltip="<?= e(t('Psychologists')) ?>">
+                <i class="bi bi-person-badge-fill"></i><span class="cc-sb-label"><?= e(t('Psychologists')) ?></span>
                 <?php if ($pendingPsychCount > 0): ?><span class="cc-sb-badge warn"><?= $pendingPsychCount ?></span><?php endif; ?>
             </a>
-            <a href="<?= e(url('admin/admin-posts.php')) ?>" class="cc-sb-link <?= $activeNav === 'posts' ? 'active' : '' ?>" data-tooltip="Posts & Moderation">
-                <i class="bi bi-shield-exclamation"></i><span class="cc-sb-label">Posts &amp; Moderation</span>
+            <a href="<?= e(url('admin/admin-posts.php')) ?>" class="cc-sb-link <?= $activeNav === 'posts' ? 'active' : '' ?>" data-tooltip="<?= e(t('Posts & Moderation')) ?>">
+                <i class="bi bi-shield-exclamation"></i><span class="cc-sb-label"><?= e(t('Posts & Moderation')) ?></span>
                 <?php if ($openReportsCount > 0): ?><span class="cc-sb-badge"><?= $openReportsCount ?></span><?php endif; ?>
             </a>
-            <a href="<?= e(url('admin/admin-reports.php')) ?>" class="cc-sb-link <?= $activeNav === 'reports' ? 'active' : '' ?>" data-tooltip="Reports">
-                <i class="bi bi-bar-chart-fill"></i><span class="cc-sb-label">Reports</span>
+            <a href="<?= e(url('admin/admin-reports.php')) ?>" class="cc-sb-link <?= $activeNav === 'reports' ? 'active' : '' ?>" data-tooltip="<?= e(t('Reports')) ?>">
+                <i class="bi bi-bar-chart-fill"></i><span class="cc-sb-label"><?= e(t('Reports')) ?></span>
             </a>
-            <a href="<?= e(url('admin/admin-notifications.php')) ?>" class="cc-sb-link <?= $activeNav === 'notifications' ? 'active' : '' ?>" data-tooltip="Notifications">
-                <i class="bi bi-bell-fill"></i><span class="cc-sb-label">Notifications</span>
+            <a href="<?= e(url('admin/admin-notifications.php')) ?>" class="cc-sb-link <?= $activeNav === 'notifications' ? 'active' : '' ?>" data-tooltip="<?= e(t('Notifications')) ?>">
+                <i class="bi bi-bell-fill"></i><span class="cc-sb-label"><?= e(t('Notifications')) ?></span>
                 <?php if ($adminUnreadNotifs > 0): ?><span class="cc-sb-badge"><?= $adminUnreadNotifs ?></span><?php endif; ?>
             </a>
 
-            <span class="cc-sb-section">System</span>
-            <a href="<?= e(url('admin/admin-settings.php')) ?>" class="cc-sb-link <?= $activeNav === 'settings' ? 'active' : '' ?>" data-tooltip="Settings">
-                <i class="bi bi-gear-fill"></i><span class="cc-sb-label">Settings</span>
+            <span class="cc-sb-section"><?= e(t('System')) ?></span>
+            <a href="<?= e(url('admin/admin-settings.php')) ?>" class="cc-sb-link <?= $activeNav === 'settings' ? 'active' : '' ?>" data-tooltip="<?= e(t('Settings')) ?>">
+                <i class="bi bi-gear-fill"></i><span class="cc-sb-label"><?= e(t('Settings')) ?></span>
             </a>
-            <a href="<?= e(url('public/logout.php')) ?>" class="cc-sb-link logout" data-tooltip="Logout">
-                <i class="bi bi-box-arrow-right"></i><span class="cc-sb-label">Logout</span>
+            <a href="<?= e(url('public/logout.php')) ?>" class="cc-sb-link logout" data-tooltip="<?= e(t('Logout')) ?>">
+                <i class="bi bi-box-arrow-right"></i><span class="cc-sb-label"><?= e(t('Logout')) ?></span>
             </a>
         </nav>
 

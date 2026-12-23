@@ -292,7 +292,10 @@ require __DIR__ . '/../includes/layouts/psych_header.php';
                                 <span class="cc-code-pill" style="margin-left:6px;"><?= e($sr['report_code']) ?></span>
                                 <span class="cc-badge cc-badge-anon"><?= e($who) ?></span>
                             </div>
-                            <a href="<?= e(url('public/print-report.php?id=' . (int)$sr['id'])) ?>" target="_blank" rel="noopener" class="cc-btn cc-btn-light cc-btn-sm"><i class="bi bi-printer"></i> View / Print</a>
+                            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                                <a href="<?= e(url('public/patient-history.php?report_id=' . (int)$sr['id'])) ?>" class="cc-btn cc-btn-light cc-btn-sm"><i class="bi bi-clock-history"></i> History</a>
+                                <a href="<?= e(url('public/print-report.php?id=' . (int)$sr['id'])) ?>" target="_blank" rel="noopener" class="cc-btn cc-btn-light cc-btn-sm"><i class="bi bi-printer"></i> View / Print</a>
+                            </div>
                         </div>
                         <div class="cc-list-meta">
                             <span>Shared <?= e(time_ago($sr['shared_at'])) ?></span>

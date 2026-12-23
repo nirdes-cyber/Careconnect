@@ -41,10 +41,11 @@ require __DIR__ . '/../includes/layouts/psych_header.php';
 ?>
         <div class="page-header">
             <div>
-                <h1>Settings</h1>
-                <p>Manage security and notification preferences</p>
+                <h1><?= e(t('Settings')) ?></h1>
+                <p>Manage language, security, and notification preferences</p>
             </div>
         </div>
+        <?= render_language_card() ?>
         <div class="cc-form-row" style="align-items:start;">
             <div class="cc-card">
                 <h3 style="margin-bottom:14px;"><i class="bi bi-bell"></i> Notification Preferences</h3>

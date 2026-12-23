@@ -51,7 +51,34 @@ if (is_post()) {
         );
 
         log_audit($uid, 'create_post', 'post', $postId, 'Created ' . ($isAnon ? 'anonymous' : 'public') . ' post ' . $anonCode);
-        flash('success', 'Your post has been published safely with code ' . $anonCode . '.');
+
+        // Supportive distress / crisis early-care check
+        $distress = cc_analyze_text_distress($title . ' ' . $content);
+        if ($distress['critical'] > 0) {
+            notify_admins(
+                'report',
+                'Priority Wellness Care Alert',
+                'A recent post [' . $anonCode . '] triggered crisis-support keywords. Please review the Wellness Watchlist gently.',
+                'admin/admin-watchlist.php'
+            );
+            $helpline = get_setting('helpline_number', '1166');
+            flash('warning', "You are not alone — support is available right now. Free & confidential 24/7 Nepal Helpline: {$helpline}. Your post ($anonCode) is published safely.");
+        } elseif ($distress['sad'] > 0) {
+            $recentCut = date('Y-m-d H:i:s', time() - (14 * 86400));
+            $cntSadStmt = $pdo->prepare('SELECT COUNT(*) FROM posts WHERE user_id = ? AND created_at >= ?');
+            $cntSadStmt->execute([$uid, $recentCut]);
+            if ((int)$cntSadStmt->fetchColumn() >= 2) {
+                notify_admins(
+                    'system',
+                    'Wellness Monitoring Suggestion',
+                    'A member posted multiple distressed updates recently (latest: ' . $anonCode . '). Consider a gentle check-in via Wellness Watchlist.',
+                    'admin/admin-watchlist.php'
+                );
+            }
+            flash('success', 'Your post has been published safely with code ' . $anonCode . '.');
+        } else {
+            flash('success', 'Your post has been published safely with code ' . $anonCode . '.');
+        }
         redirect('dashboard/userdash/my-posts.php');
     }
 }

@@ -78,6 +78,7 @@ require __DIR__ . '/../includes/layouts/admin_header.php';
                     </div>
                 </div>
                 <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <a href="<?= e(url('public/patient-history.php?user_id=' . $uid)) ?>" class="cc-btn cc-btn-primary cc-btn-sm"><i class="bi bi-clock-history"></i> Consultation History</a>
                     <form method="POST" class="cc-inline-form">
                         <?= csrf_field() ?>
                         <input type="hidden" name="action" value="toggle_status">

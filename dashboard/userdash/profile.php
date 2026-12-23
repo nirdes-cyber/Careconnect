@@ -39,6 +39,9 @@ if (is_post()) {
                 flash('error', $up['error']);
                 redirect('dashboard/userdash/profile.php');
             }
+            if (!empty($user['avatar_path'])) {
+                safe_unlink_upload($user['avatar_path']);
+            }
             $avatarPath = $up['path'];
         }
 

@@ -30,6 +30,7 @@ $avatar = avatar_url($user, 96);
     <link rel="stylesheet" href="<?= e(asset('css/careconnect-app.css')) ?>?v=3.0">
     <link rel="stylesheet" href="<?= e(asset('css/careconnect-ui-v2.css')) ?>?v=4.3.1">
     <link rel="icon" href="<?= e(asset('image/logo.png')) ?>" type="image/png">
+    <link rel="apple-touch-icon" href="<?= e(asset('image/logo.png')) ?>">
 </head>
 <body class="has-sidebar">
 <script>try{if(localStorage.getItem('careconnect-sidebar-collapsed')==='1'&&window.innerWidth>1024){document.body.classList.add('sidebar-collapsed');}if(localStorage.getItem('careconnect-theme')==='dark'){document.body.classList.add('dark-mode');}}catch(e){}</script>
@@ -48,46 +49,46 @@ $avatar = avatar_url($user, 96);
         </div>
 
         <nav class="cc-sb-nav">
-            <span class="cc-sb-section">Support Space</span>
-            <a href="<?= e(url('dashboard/userdash/user-dashboard.php')) ?>" class="cc-sb-link <?= $activeNav === 'dashboard' ? 'active' : '' ?>" data-tooltip="Dashboard">
-                <i class="bi bi-grid-1x2-fill"></i><span class="cc-sb-label">Dashboard</span>
+            <span class="cc-sb-section"><?= e(t('Support Space')) ?></span>
+            <a href="<?= e(url('dashboard/userdash/user-dashboard.php')) ?>" class="cc-sb-link <?= $activeNav === 'dashboard' ? 'active' : '' ?>" data-tooltip="<?= e(t('Dashboard')) ?>">
+                <i class="bi bi-grid-1x2-fill"></i><span class="cc-sb-label"><?= e(t('Dashboard')) ?></span>
             </a>
-            <a href="<?= e(url('dashboard/userdash/create-post.php')) ?>" class="cc-sb-link <?= $activeNav === 'create-post' ? 'active' : '' ?>" data-tooltip="Create Post">
-                <i class="bi bi-pencil-square"></i><span class="cc-sb-label">Create Post</span>
+            <a href="<?= e(url('dashboard/userdash/create-post.php')) ?>" class="cc-sb-link <?= $activeNav === 'create-post' ? 'active' : '' ?>" data-tooltip="<?= e(t('Create Post')) ?>">
+                <i class="bi bi-pencil-square"></i><span class="cc-sb-label"><?= e(t('Create Post')) ?></span>
             </a>
-            <a href="<?= e(url('dashboard/userdash/my-posts.php')) ?>" class="cc-sb-link <?= $activeNav === 'my-posts' ? 'active' : '' ?>" data-tooltip="My Posts">
-                <i class="bi bi-journal-text"></i><span class="cc-sb-label">My Posts</span>
+            <a href="<?= e(url('dashboard/userdash/my-posts.php')) ?>" class="cc-sb-link <?= $activeNav === 'my-posts' ? 'active' : '' ?>" data-tooltip="<?= e(t('My Posts')) ?>">
+                <i class="bi bi-journal-text"></i><span class="cc-sb-label"><?= e(t('My Posts')) ?></span>
             </a>
-            <a href="<?= e(url('dashboard/userdash/replies.php')) ?>" class="cc-sb-link <?= $activeNav === 'replies' ? 'active' : '' ?>" data-tooltip="Replies">
-                <i class="bi bi-chat-left-heart"></i><span class="cc-sb-label">Replies</span>
+            <a href="<?= e(url('dashboard/userdash/replies.php')) ?>" class="cc-sb-link <?= $activeNav === 'replies' ? 'active' : '' ?>" data-tooltip="<?= e(t('Replies')) ?>">
+                <i class="bi bi-chat-left-heart"></i><span class="cc-sb-label"><?= e(t('Replies')) ?></span>
             </a>
-            <a href="<?= e(url('dashboard/userdash/messages.php')) ?>" class="cc-sb-link <?= $activeNav === 'messages' ? 'active' : '' ?>" data-tooltip="Messages">
-                <i class="bi bi-chat-dots-fill"></i><span class="cc-sb-label">Messages</span>
+            <a href="<?= e(url('dashboard/userdash/messages.php')) ?>" class="cc-sb-link <?= $activeNav === 'messages' ? 'active' : '' ?>" data-tooltip="<?= e(t('Messages')) ?>">
+                <i class="bi bi-chat-dots-fill"></i><span class="cc-sb-label"><?= e(t('Messages')) ?></span>
                 <?php if ($unreadChatCount > 0): ?><span class="cc-sb-badge"><?= $unreadChatCount ?></span><?php endif; ?>
             </a>
-            <a href="<?= e(url('dashboard/userdash/appointments.php')) ?>" class="cc-sb-link <?= $activeNav === 'appointments' ? 'active' : '' ?>" data-tooltip="Appointments">
-                <i class="bi bi-calendar2-check"></i><span class="cc-sb-label">Appointments</span>
+            <a href="<?= e(url('dashboard/userdash/appointments.php')) ?>" class="cc-sb-link <?= $activeNav === 'appointments' ? 'active' : '' ?>" data-tooltip="<?= e(t('Appointments')) ?>">
+                <i class="bi bi-calendar2-check"></i><span class="cc-sb-label"><?= e(t('Appointments')) ?></span>
             </a>
-            <a href="<?= e(url('dashboard/userdash/reports.php')) ?>" class="cc-sb-link <?= $activeNav === 'reports' ? 'active' : '' ?>" data-tooltip="My Reports">
-                <i class="bi bi-file-earmark-medical-fill"></i><span class="cc-sb-label">My Reports</span>
+            <a href="<?= e(url('dashboard/userdash/reports.php')) ?>" class="cc-sb-link <?= $activeNav === 'reports' ? 'active' : '' ?>" data-tooltip="<?= e(t('My Reports')) ?>">
+                <i class="bi bi-file-earmark-medical-fill"></i><span class="cc-sb-label"><?= e(t('My Reports')) ?></span>
             </a>
-            <a href="<?= e(url('dashboard/userdash/payments.php')) ?>" class="cc-sb-link <?= $activeNav === 'payments' ? 'active' : '' ?>" data-tooltip="Payments">
-                <i class="bi bi-wallet2"></i><span class="cc-sb-label">Payments</span>
+            <a href="<?= e(url('dashboard/userdash/payments.php')) ?>" class="cc-sb-link <?= $activeNav === 'payments' ? 'active' : '' ?>" data-tooltip="<?= e(t('Payments')) ?>">
+                <i class="bi bi-wallet2"></i><span class="cc-sb-label"><?= e(t('Payments')) ?></span>
             </a>
-            <a href="<?= e(url('dashboard/userdash/notifications.php')) ?>" class="cc-sb-link <?= $activeNav === 'notifications' ? 'active' : '' ?>" data-tooltip="Notifications">
-                <i class="bi bi-bell-fill"></i><span class="cc-sb-label">Notifications</span>
+            <a href="<?= e(url('dashboard/userdash/notifications.php')) ?>" class="cc-sb-link <?= $activeNav === 'notifications' ? 'active' : '' ?>" data-tooltip="<?= e(t('Notifications')) ?>">
+                <i class="bi bi-bell-fill"></i><span class="cc-sb-label"><?= e(t('Notifications')) ?></span>
                 <?php if ($unreadCount > 0): ?><span class="cc-sb-badge"><?= $unreadCount ?></span><?php endif; ?>
             </a>
 
-            <span class="cc-sb-section">Account</span>
-            <a href="<?= e(url('dashboard/userdash/profile.php')) ?>" class="cc-sb-link <?= $activeNav === 'profile' ? 'active' : '' ?>" data-tooltip="My Profile">
-                <i class="bi bi-person-circle"></i><span class="cc-sb-label">My Profile</span>
+            <span class="cc-sb-section"><?= e(t('Account')) ?></span>
+            <a href="<?= e(url('dashboard/userdash/profile.php')) ?>" class="cc-sb-link <?= $activeNav === 'profile' ? 'active' : '' ?>" data-tooltip="<?= e(t('My Profile')) ?>">
+                <i class="bi bi-person-circle"></i><span class="cc-sb-label"><?= e(t('My Profile')) ?></span>
             </a>
-            <a href="<?= e(url('dashboard/userdash/settings.php')) ?>" class="cc-sb-link <?= $activeNav === 'settings' ? 'active' : '' ?>" data-tooltip="Settings">
-                <i class="bi bi-gear"></i><span class="cc-sb-label">Settings</span>
+            <a href="<?= e(url('dashboard/userdash/settings.php')) ?>" class="cc-sb-link <?= $activeNav === 'settings' ? 'active' : '' ?>" data-tooltip="<?= e(t('Settings')) ?>">
+                <i class="bi bi-gear"></i><span class="cc-sb-label"><?= e(t('Settings')) ?></span>
             </a>
-            <a href="<?= e(url('public/logout.php')) ?>" class="cc-sb-link logout" data-tooltip="Logout">
-                <i class="bi bi-box-arrow-right"></i><span class="cc-sb-label">Logout</span>
+            <a href="<?= e(url('public/logout.php')) ?>" class="cc-sb-link logout" data-tooltip="<?= e(t('Logout')) ?>">
+                <i class="bi bi-box-arrow-right"></i><span class="cc-sb-label"><?= e(t('Logout')) ?></span>
             </a>
         </nav>
 

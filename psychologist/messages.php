@@ -99,6 +99,7 @@ require __DIR__ . '/../includes/layouts/psych_header.php';
                         <?php if ((int)$t['unread_count'] > 0): ?>
                             <span class="cc-sb-badge"><?= (int)$t['unread_count'] ?></span>
                         <?php endif; ?>
+                        <a href="<?= e(url('public/patient-history.php?appt_id=' . (int)$t['id'])) ?>" class="cc-btn cc-btn-light cc-btn-sm" title="View prior doctor consultations"><i class="bi bi-clock-history"></i> History</a>
                         <a href="<?= e(url('psychologist/reports.php?appt_id=' . (int)$t['id'] . '&auto=1')) ?>" class="cc-btn cc-btn-light cc-btn-sm" title="Auto-generate clinical report"><i class="bi bi-file-earmark-medical"></i> Report</a>
                         <a href="<?= e(url('psychologist/session-chat.php?id=' . (int)$t['id'])) ?>" class="cc-btn cc-btn-primary cc-btn-sm">Chat <i class="bi bi-arrow-right"></i></a>
                     </div>

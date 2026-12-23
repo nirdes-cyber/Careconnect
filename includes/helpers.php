@@ -157,6 +157,11 @@ function generate_booking_code(): string
     return 'APT-' . date('Y') . '-' . strtoupper(bin2hex(random_bytes(3)));
 }
 
+function generate_org_code(): string
+{
+    return 'ORG-' . date('Y') . '-' . strtoupper(bin2hex(random_bytes(3)));
+}
+
 function generate_unique_username(string $firstName, string $lastName): string
 {
     $base = strtolower(preg_replace('/[^a-zA-Z0-9]+/', '_', trim($firstName . '_' . $lastName)));
