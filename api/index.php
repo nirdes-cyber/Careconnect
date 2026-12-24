@@ -26,10 +26,11 @@ if ($route === '') {
 } else {
     unset($_GET['__route']);
 }
+$route = rawurldecode($route);
 $route = str_replace('\\', '/', $route);
 $route = ltrim($route, '/');
 
-// Reject path traversal & null bytes immediately
+// Reject path traversal & null bytes immediately (checked AFTER URL decoding!)
 if ($route !== '' && (str_contains($route, "\0") || str_contains($route, '..'))) {
     http_response_code(400);
     exit('Bad request.');
