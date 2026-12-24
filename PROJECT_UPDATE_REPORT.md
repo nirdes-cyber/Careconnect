@@ -1,8 +1,9 @@
 # CareConnect — Complete Project Update & Security Report
 
 **Project Title:** CareConnect: Anonymous Mental Health Support and Counseling System  
-**Version:** `v6.1.0` (Multi-Tenant, 2FA, Ratings & Silent Clinical Flags Release)  
+**Version:** `v6.2.0` (Vercel Live, Cloud MySQL Ready & QA Release)  
 **Date:** December 24, 2026  
+**Live Test URL:** `https://careconnect-weld-mu.vercel.app/`  
 **Tech Stack:** Core PHP 8.2 · MySQL (MariaDB / XAMPP) · SQLite (Isolated Automated Tests) · Pure PHP RFC 6455 WebSocket Server · Vanilla JS · Custom Flat CSS Design System  
 **Repository:** `https://github.com/nirdes-cyber/Careconnect.git` (`main`)
 
@@ -41,10 +42,11 @@ CareConnect evolved from a static final-semester prototype (`HealLink`) into a *
 | `v5.2.0` | **Supportive Wellness Watchlist & Early-Care Monitoring:** Added `includes/safety_watch.php` (English / Romanized Nepali / Devanagari distress & crisis signal scorer) and `super_admin`-only `admin/admin-watchlist.php`, dashboard alert card, sidebar badge, instant **1166 Helpline** user banner on crisis posts, and 1-click gentle care outreach. |
 | `v6.0.0` | **2FA/TOTP, SVG Mood Charts, PWA & Full Organization Partner Ecosystem:** Added zero-dependency RFC 6238 **2FA / TOTP** (`includes/totp.php`, `public/verify-2fa.php`, AES-256-GCM encrypted with `.env` `TOTP_ENC_KEY`, 8 SHA-256 recovery codes across all 4 portals), offline-safe **SVG Mood Trend & Volume Charts** (`includes/charts.php`), safe static-only **PWA** (`manifest.webmanifest`, `public/sw.js`, `public/offline.html`), **Public Partner Centers Directory & Profiles** (`public/organizations.php`, `public/organization.php`, `public/org-logo.php`), and upgraded **`org/` Portal** (`org-appointments.php` anonymized, `org-inquiries.php`, `org-announcements.php`, `org-profile.php`, inline doctor schedule editor). Fixed `safe_external_url()` `null` check & HTTP `429` inline rendering. Verified **102 PHP files — 0 errors** and **284 / 284 automated tests PASS**. |
 | `v6.1.0` | **Global Password Eye Toggle, Doctor Star Ratings & Silent Private Care Flags:** Added automatic `bi-eye` / `bi-eye-slash` toggle on every password field (`careconnect-ui.js`, `careconnect-app.css`), **`doctor_ratings`** (`1–5` stars after completed sessions, IDOR-proof, recalculates `users.rating` shown on doctor dashboard & public org pages), and **`clinical_flags`** (strictly invisible to users — post `flagged` masked as `Pending`, excluded from GDPR export; visible to doctors, org_admin scoped/anonymized in `org-appointments.php`, and super_admin in `admin-watchlist.php`). Verified **102 PHP files — 0 errors** and **296 / 296 automated tests PASS**. |
+| `v6.2.0` | **Vercel Live Deployment, Cloud MySQL TLS, DB Sessions, Emblem Favicons & QA Guide:** Configured `vercel.json` + `api/index.php` (`vercel-php@0.7.3`) live at `https://careconnect-weld-mu.vercel.app/`; fixed cold-start SQLite `flock()` lock, universal `INSERT OR REPLACE`, `rawurldecode()` space filenames (`About us img.png`), and static asset routing; added **`user_sessions`** DB session handler + `DB_SSL` TLS support (`includes/db_session.php`, `config/database.php`, `VERCEL_DEPLOY.md`); fixed Vercel `/tmp` avatar/upload checks via **`upload_abs_path()`** (7 spots) and refresh logout via HMAC-SHA256 `cc_auth` cookie; generated crisp `6.1 KB` emblem **`favicon.ico`** & multi-size PNGs (`?v=6.2`); and created PDF-ready **`QA_TESTER_GUIDE.md`**. Verified **104 PHP files — 0 errors** and live `HTTP 200` on Vercel (`0` 404/500 errors). |
 
 ---
 
-## 3. Database Architecture (21 Normalized Tables)
+## 3. Database Architecture (22 Normalized Tables)
 
 | # | Table | Purpose |
 |---|---|---|
@@ -64,7 +66,12 @@ CareConnect evolved from a static final-semester prototype (`HealLink`) into a *
 | 14 | `report_shares` | Consent-based doctor-to-doctor sharing with anonymous toggle & instant revoke. |
 | 15 | `payment_transactions` | Payment ledger ready for `eSewa`, `Khalti`, and `Stripe`. |
 | 16 | `message_violations` | Privacy-safe log of blocked link, email, and phone-number attempts. |
-| 17 | `organizations` | Multi-tenant organizations (`hospital`, `clinic`, `school`, `government`, `ngo`, `other`) with scoped `org_admin` & doctor access isolation. |
+| 17 | `organizations` | Multi-tenant organizations (`hospital`, `clinic`, `school`, `government`, `ngo`, `other`) with scoped `org_admin` & doctor access isolation plus public profile showcase fields. |
+| 18 | `org_inquiries` | Direct & optional-anonymous inquiries sent from public organization profiles to `org_admin`. |
+| 19 | `org_announcements` | Public wellness camps, workshops, notices, and schedule updates published by organizations. |
+| 20 | `doctor_ratings` | Post-consultation `1–5` star anonymous ratings per completed appointment (`UNIQUE(appointment_id)`). |
+| 21 | `clinical_flags` | Silent private care flags visible only to doctors, org_admin (org-scoped/anonymized), and super_admin — **never** shown to patients. |
+| 22 | `user_sessions` | Persistent DB-backed 7-day (`168h`) login sessions for Vercel / cloud / multi-node deployments. |
 
 ---
 
@@ -116,11 +123,9 @@ CareConnect evolved from a static final-semester prototype (`HealLink`) into a *
 2. Open **`http://localhost/Careconnect/public/`** in your browser.
 3. Optional real-time WebSocket daemon: double-click **`websocket/start-ws.bat`** (or run `php websocket/server.php`). If stopped, chat automatically falls back to 2-second JSON polling.
 4. Press **`Ctrl + B`** inside any dashboard to toggle icon-only sidebar collapse.
-5. **Demo Accounts:**
-   - **Super Admin:** `admin@careconnect.com` / `Admin@123`
-   - **Organization Admin (Hospital):** `orgadmin@hospital.com` / `OrgAdmin@123`
-   - **Verified Doctor:** `dr.jagadish@careconnect.com` / `Psych@123`
-   - **Verified User:** `nirdesh@careconnect.com` / `User@123`
+5. **Demo Accounts (Local Testing Only):**
+   - **Roles seeded by `database/seed.php`:** Super Admin, Organization Admin (`CareConnect Model Hospital`), Verified & Pending Psychologists, Verified & Pending Users.
+   - *(Credentials are intentionally omitted from public documentation — see your local private `QA_TESTER_GUIDE.md` or `database/seed.php`, and always rotate passwords before production.)*
 
 ---
 

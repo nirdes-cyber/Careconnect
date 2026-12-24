@@ -4,6 +4,20 @@ All notable changes to **CareConnect: Anonymous Mental Health Support and Counse
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [6.2.0] — 2026-12-24
+
+### Added & Fixed
+- **Vercel Serverless Live Deployment (`vercel.json`, `api/index.php`, `.vercelignore`, `VERCEL_DEPLOY.md`):**
+  - Deployed CareConnect live at `https://careconnect-weld-mu.vercel.app/` via `vercel-php@0.7.3` (PHP 8.3) with strict allowlisted routing, path-traversal/null-byte protection, `rawurldecode()` fix for space-containing filenames (fixed `public/about.php` `About%20us%20img.png` `404`), and static asset/PWA/favicon serving with proper MIME & `Cache-Control` headers.
+  - Added exclusive `flock()` SQLite cold-start bootstrap lock + `busy_timeout=5000` + `stderr` exception logging + universal SQLite `INSERT OR REPLACE` (`includes/helpers.php`, `includes/db_session.php`), eliminating Vercel Lambda `HTTP 500` errors.
+- **Permanent Cloud MySQL TLS & DB-Backed Sessions (`includes/db_session.php`, `config/database.php`, `config/config.php`):**
+  - Added `user_sessions` table (**22nd normalized table**), `CareConnectDbSessionHandler` (`SESSION_DRIVER=database`, auto-enabled on Vercel+MySQL), and optional `DB_SSL`/`DB_SSL_CA` TLS support for TiDB Cloud, Aiven, RDS, and DigitalOcean Managed MySQL.
+- **Vercel Session Persistence & Upload Path Fixes (`includes/auth.php`, `includes/bootstrap.php`, `includes/helpers.php`):**
+  - Added HMAC-SHA256 signed `HttpOnly; Secure; SameSite=Lax` `cc_auth` cookie fallback on Vercel ephemeral-disk mode so normal (`F5`) & hard (`Ctrl+Shift+R`) refreshes never log users out while enforcing 7-day (`168h`) expiry.
+  - Added centralized traversal-proof **`upload_abs_path()`** helper mapping `uploads/{avatars,documents}` to `UPLOAD_AVATARS_DIR`/`UPLOAD_DOCS_DIR` across all 7 file checks (`helpers.php`, `avatar.php`, `org-logo.php`, `organization.php`, `organizations.php`, `download-document.php`) with `?v=<mtime>` cache-busting.
+- **Crisp Emblem Favicons (`?v=6.2`):** Generated auto-trimmed heart-hands-brain emblem `favicon.ico` (`6.1 KB`, `32×32`+`64×64`), `favicon-32.png` (`1.6 KB`), `favicon-64.png` (`4.4 KB`), and `favicon-192.png` (`24.8 KB`) replacing the `748 KB` `logo.png` favicon across all 5 layout headers, standalone pages, offline page, and PWA manifest.
+- **QA Tester Guide (`QA_TESTER_GUIDE.md`):** Created complete PDF-ready end-to-end testing guide with all 7 test accounts, live URLs, feature-by-feature checklists across all 5 roles, security/privacy negative tests, bug-report template, and sign-off table.
+
 ## [6.1.0] — 2026-12-24
 
 ### Added & Changed

@@ -39,3 +39,6 @@ desktop.ini
 *.swp
 *.swo
 *.bak
+
+# Private internal QA guide containing test credentials (share privately as PDF, never push)
+QA_TESTER_GUIDE.md
