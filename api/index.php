@@ -49,6 +49,48 @@ if ($route === '' || $route === 'index.php') {
     $route = 'public/index.php';
 }
 
+// Serve static assets reliably on Vercel (where public/ folder overrides root /assets/ auto-serving)
+if ($route === 'favicon.ico' || $route === 'favicon.png') {
+    $route = 'assets/image/logo.png';
+}
+$isStaticAsset = str_starts_with($route, 'assets/')
+    || $route === 'manifest.webmanifest'
+    || $route === 'public/sw.js'
+    || $route === 'public/offline.html';
+if ($isStaticAsset) {
+    $mimeMap = [
+        'css'         => 'text/css; charset=utf-8',
+        'js'          => 'application/javascript; charset=utf-8',
+        'png'         => 'image/png',
+        'jpg'         => 'image/jpeg',
+        'jpeg'        => 'image/jpeg',
+        'webp'        => 'image/webp',
+        'svg'         => 'image/svg+xml',
+        'ico'         => 'image/x-icon',
+        'woff'        => 'font/woff',
+        'woff2'       => 'font/woff2',
+        'ttf'         => 'font/ttf',
+        'webmanifest' => 'application/manifest+json; charset=utf-8',
+        'html'        => 'text/html; charset=utf-8',
+    ];
+    $ext = strtolower(pathinfo($route, PATHINFO_EXTENSION));
+    $staticReal = realpath($appRoot . '/' . $route);
+    if (
+        $staticReal === false
+        || !is_file($staticReal)
+        || !str_starts_with($staticReal, $appRoot . DIRECTORY_SEPARATOR)
+        || !isset($mimeMap[$ext])
+    ) {
+        http_response_code(404);
+        exit('Asset not found.');
+    }
+    header('Content-Type: ' . $mimeMap[$ext]);
+    header('X-Content-Type-Options: nosniff');
+    header('Cache-Control: public, max-age=86400');
+    readfile($staticReal);
+    exit;
+}
+
 // Only allow PHP endpoints inside the 5 application portal directories
 $allowedTopDirs = ['public', 'dashboard', 'psychologist', 'admin', 'org'];
 $firstSlash = strpos($route, '/');
