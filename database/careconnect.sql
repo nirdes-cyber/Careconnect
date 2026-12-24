@@ -492,3 +492,15 @@ CREATE TABLE IF NOT EXISTS `clinical_flags` (
   CONSTRAINT `fk_cf_post` FOREIGN KEY (`post_id`) REFERENCES `posts` (`id`) ON DELETE SET NULL,
   CONSTRAINT `fk_cf_resolver` FOREIGN KEY (`resolved_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ------------------------------------------------------------
+-- 22. user_sessions (Persistent DB-backed sessions for Vercel/cloud/multi-node)
+-- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `user_sessions` (
+  `id` VARCHAR(128) NOT NULL,
+  `data` MEDIUMTEXT NOT NULL,
+  `expires_at` INT UNSIGNED NOT NULL,
+  `updated_at` INT UNSIGNED NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_sessions_expires` (`expires_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

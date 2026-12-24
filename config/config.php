@@ -105,6 +105,8 @@ define('DB_PORT', cc_env('CARECONNECT_DB_PORT', cc_env('DB_PORT', '3306')));
 define('DB_NAME', cc_env('CARECONNECT_DB_NAME', cc_env('DB_NAME', 'careconnect')));
 define('DB_USER', cc_env('CARECONNECT_DB_USER', cc_env('DB_USER', 'root')));
 define('DB_PASS', getenv('CARECONNECT_DB_PASS') !== false ? (string)getenv('CARECONNECT_DB_PASS') : cc_env('DB_PASS', ''));
+define('DB_SSL', filter_var(cc_env('DB_SSL', 'false'), FILTER_VALIDATE_BOOLEAN));
+define('DB_SSL_CA', cc_env('DB_SSL_CA', ''));
 define('DB_SQLITE_PATH', cc_env('CARECONNECT_SQLITE_PATH', $defaultSqlitePath));
 
 // Storage & Upload Paths (/tmp on Vercel because serverless bundle filesystem is read-only)
@@ -120,6 +122,9 @@ define('MAX_UPLOAD_BYTES', max(1, (int)cc_env('MAX_UPLOAD_MB', '5')) * 1024 * 10
 define('APP_KEY', cc_env('APP_KEY', ''));
 define('TOTP_ENC_KEY', cc_env('TOTP_ENC_KEY', ''));
 define('SESSION_COOKIE_NAME', cc_env('SESSION_NAME', 'careconnect_sess'));
+// Default to database sessions on Vercel + MySQL so logins survive across serverless instances
+$defaultSessionDriver = (IS_VERCEL && DB_DRIVER === 'mysql') ? 'database' : 'files';
+define('SESSION_DRIVER', cc_env('SESSION_DRIVER', $defaultSessionDriver));
 define('SESSION_SECURE_COOKIE', filter_var(cc_env('SESSION_SECURE', APP_ENV === 'production' ? 'true' : 'false'), FILTER_VALIDATE_BOOLEAN));
 define('SESSION_SAMESITE', in_array(cc_env('SESSION_SAMESITE', 'Lax'), ['Lax', 'Strict', 'None'], true) ? cc_env('SESSION_SAMESITE', 'Lax') : 'Lax');
 // 7 days (168 hours = 604800 seconds) login lifetime before automatic logout

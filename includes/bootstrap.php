@@ -54,11 +54,20 @@ if (PHP_SAPI !== 'cli' && !headers_sent()) {
 
 // Start hardened session
 if (session_status() === PHP_SESSION_NONE && PHP_SAPI !== 'cli') {
-    $customSessDir = getenv('CARECONNECT_SESSION_DIR');
-    if ($customSessDir && is_dir($customSessDir) && is_writable($customSessDir)) {
-        session_save_path($customSessDir);
-    } elseif (!session_save_path() || !@is_writable(session_save_path())) {
-        session_save_path(sys_get_temp_dir());
+    if (SESSION_DRIVER === 'database') {
+        require_once __DIR__ . '/db_session.php';
+        try {
+            session_set_save_handler(new CareConnectDbSessionHandler(db(), SESSION_ABSOLUTE_TIMEOUT), true);
+        } catch (Throwable $se) {
+            @file_put_contents($logFile, '[' . date('Y-m-d H:i:s') . '] DB session init failed, falling back to files: ' . $se->getMessage() . PHP_EOL, FILE_APPEND | LOCK_EX);
+        }
+    } else {
+        $customSessDir = getenv('CARECONNECT_SESSION_DIR');
+        if ($customSessDir && is_dir($customSessDir) && is_writable($customSessDir)) {
+            session_save_path($customSessDir);
+        } elseif (!session_save_path() || !@is_writable(session_save_path())) {
+            session_save_path(sys_get_temp_dir());
+        }
     }
     ini_set('session.use_strict_mode', '1');
     ini_set('session.use_only_cookies', '1');
