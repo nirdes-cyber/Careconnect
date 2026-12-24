@@ -50,10 +50,13 @@ if ($route === '' || $route === 'index.php') {
 }
 
 // Serve static assets reliably on Vercel (where public/ folder overrides root /assets/ auto-serving)
-if ($route === 'favicon.ico' || $route === 'favicon.png') {
-    $route = 'assets/image/logo.png';
+if ($route === 'favicon.ico') {
+    $route = is_file($appRoot . '/favicon.ico') ? 'favicon.ico' : 'assets/image/favicon-32.png';
+} elseif ($route === 'favicon.png') {
+    $route = 'assets/image/favicon-32.png';
 }
 $isStaticAsset = str_starts_with($route, 'assets/')
+    || $route === 'favicon.ico'
     || $route === 'manifest.webmanifest'
     || $route === 'public/sw.js'
     || $route === 'public/offline.html';

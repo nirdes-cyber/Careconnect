@@ -4,7 +4,7 @@
     "api/index.php": {
       "runtime": "vercel-php@0.7.3",
       "maxDuration": 30,
-      "includeFiles": "{index.php,assets/**,manifest.webmanifest,public/**,dashboard/**,psychologist/**,admin/**,org/**,includes/**,config/**,database/schema_sqlite.sql}"
+      "includeFiles": "{index.php,favicon.ico,assets/**,manifest.webmanifest,public/**,dashboard/**,psychologist/**,admin/**,org/**,includes/**,config/**,database/schema_sqlite.sql}"
     }
   },
   "routes": [

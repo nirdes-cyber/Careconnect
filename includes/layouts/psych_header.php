@@ -32,8 +32,11 @@ $pendingApptBadge = (int)$stmtPa->fetchColumn();
     <?php endforeach; ?>
     <link rel="stylesheet" href="<?= e(asset('css/careconnect-app.css')) ?>?v=6.1">
     <link rel="stylesheet" href="<?= e(asset('css/careconnect-ui-v2.css')) ?>?v=4.3.1">
-    <link rel="icon" href="<?= e(asset('image/logo.png')) ?>" type="image/png">
-    <link rel="apple-touch-icon" href="<?= e(asset('image/logo.png')) ?>">
+    <link rel="icon" href="<?= e(url('favicon.ico')) ?>?v=6.2" sizes="any">
+    <link rel="icon" href="<?= e(asset('image/favicon-32.png')) ?>?v=6.2" type="image/png" sizes="32x32">
+    <link rel="icon" href="<?= e(asset('image/favicon-192.png')) ?>?v=6.2" type="image/png" sizes="192x192">
+    <link rel="shortcut icon" href="<?= e(url('favicon.ico')) ?>?v=6.2" type="image/x-icon">
+    <link rel="apple-touch-icon" href="<?= e(asset('image/favicon-192.png')) ?>?v=6.2">
     <link rel="manifest" href="<?= e(url('manifest.webmanifest')) ?>">
     <meta name="theme-color" content="#0f766e">
 </head>

@@ -140,8 +140,10 @@ $backUrl = $isSuperAdmin ? url('admin/admin-view-user.php?id=' . $patientId) : u
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Consultation History | CareConnect</title>
-    <link rel="icon" href="<?= e(asset('image/logo.png')) ?>" type="image/png">
-    <link rel="apple-touch-icon" href="<?= e(asset('image/logo.png')) ?>">
+    <link rel="icon" href="<?= e(url('favicon.ico')) ?>?v=6.2" sizes="any">
+    <link rel="icon" href="<?= e(asset('image/favicon-32.png')) ?>?v=6.2" type="image/png" sizes="32x32">
+    <link rel="shortcut icon" href="<?= e(url('favicon.ico')) ?>?v=6.2" type="image/x-icon">
+    <link rel="apple-touch-icon" href="<?= e(asset('image/favicon-192.png')) ?>?v=6.2">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="<?= e(asset('css/careconnect-app.css')) ?>?v=3.0">
     <link rel="stylesheet" href="<?= e(asset('css/careconnect-ui-v2.css')) ?>?v=5.0">
