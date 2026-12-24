@@ -8,6 +8,7 @@
     }
   },
   "routes": [
+    { "src": "^/favicon\\.(ico|png)$", "dest": "/assets/image/logo.png" },
     { "src": "^/assets/(.*)$", "dest": "/assets/$1" },
     { "src": "^/manifest\\.webmanifest$", "dest": "/manifest.webmanifest" },
     { "src": "^/public/sw\\.js$", "dest": "/public/sw.js" },

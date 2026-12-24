@@ -19,6 +19,9 @@ if (!APP_DEBUG) {
     set_exception_handler(function (Throwable $e) use ($logFile): void {
         $msg = '[' . date('Y-m-d H:i:s') . '] Uncaught ' . get_class($e) . ': ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine() . PHP_EOL;
         @file_put_contents($logFile, $msg, FILE_APPEND | LOCK_EX);
+        if (defined('IS_VERCEL') && IS_VERCEL) {
+            @file_put_contents('php://stderr', $msg);
+        }
         if (PHP_SAPI === 'cli') {
             fwrite(STDERR, $msg);
             exit(1);
