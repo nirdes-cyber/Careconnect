@@ -55,8 +55,7 @@ class CareConnectDbSessionHandler implements SessionHandlerInterface
             $driver = (string)$this->pdo->getAttribute(PDO::ATTR_DRIVER_NAME);
             if ($driver === 'sqlite') {
                 $stmt = $this->pdo->prepare(
-                    'INSERT INTO user_sessions (id, data, expires_at, updated_at) VALUES (?, ?, ?, ?)
-                     ON CONFLICT(id) DO UPDATE SET data = excluded.data, expires_at = excluded.expires_at, updated_at = excluded.updated_at'
+                    'INSERT OR REPLACE INTO user_sessions (id, data, expires_at, updated_at) VALUES (?, ?, ?, ?)'
                 );
             } else {
                 $stmt = $this->pdo->prepare(

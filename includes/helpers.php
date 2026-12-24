@@ -285,9 +285,8 @@ function set_setting(string $key, string $value): void
 {
     if (DB_DRIVER === 'sqlite') {
         $stmt = db()->prepare(
-            "INSERT INTO settings (setting_key, setting_value, updated_at)
-             VALUES (?, ?, datetime('now'))
-             ON CONFLICT(setting_key) DO UPDATE SET setting_value = excluded.setting_value, updated_at = datetime('now')"
+            "INSERT OR REPLACE INTO settings (setting_key, setting_value, updated_at)
+             VALUES (?, ?, datetime('now'))"
         );
         $stmt->execute([$key, $value]);
     } else {
