@@ -8,6 +8,7 @@ if (defined('CARECONNECT_CONFIG_LOADED')) {
 define('CARECONNECT_CONFIG_LOADED', true);
 
 define('APP_ROOT', dirname(__DIR__));
+define('IS_VERCEL', getenv('VERCEL') === '1' || getenv('VERCEL_ENV') !== false);
 
 /**
  * Lightweight zero-dependency .env loader.
@@ -68,8 +69,8 @@ define('APP_TAGLINE', 'Anonymous Mental Health Support & Counseling System');
 define('APP_ENV', cc_env('CARECONNECT_APP_ENV', cc_env('APP_ENV', 'production')));
 define('APP_DEBUG', filter_var(cc_env('APP_DEBUG', APP_ENV === 'development' ? 'true' : 'false'), FILTER_VALIDATE_BOOLEAN));
 
-// Auto-detect base URL so app works at BOTH http://localhost/Careconnect/ (XAMPP)
-// and http://127.0.0.1:8080/ (PHP built-in server).
+// Auto-detect base URL so app works at BOTH http://localhost/Careconnect/ (XAMPP),
+// http://127.0.0.1:8080/ (PHP built-in server), and Vercel root domain (/).
 if (!defined('BASE_URL')) {
     $envBase = getenv('CARECONNECT_BASE_URL');
     $appUrl = cc_env('APP_URL', '');
@@ -78,7 +79,7 @@ if (!defined('BASE_URL')) {
     } elseif ($appUrl !== '') {
         $parsedPath = parse_url($appUrl, PHP_URL_PATH) ?: '';
         define('BASE_URL', rtrim($parsedPath, '/'));
-    } elseif (PHP_SAPI === 'cli') {
+    } elseif (PHP_SAPI === 'cli' || IS_VERCEL) {
         define('BASE_URL', '');
     } else {
         $docRoot = isset($_SERVER['DOCUMENT_ROOT']) ? realpath($_SERVER['DOCUMENT_ROOT']) : false;
@@ -92,20 +93,25 @@ if (!defined('BASE_URL')) {
     }
 }
 
-// Database driver: supports CARECONNECT_* test overrides first, then .env DB_*
-define('DB_DRIVER', cc_env('CARECONNECT_DB_DRIVER', cc_env('DB_DRIVER', 'mysql')));
+// Database driver: supports CARECONNECT_* test overrides first, then .env DB_*.
+// On Vercel test deployments without DB_HOST set, safely fall back to ephemeral SQLite in /tmp.
+$defaultDbDriver = (IS_VERCEL && cc_env('DB_HOST', '') === '' && cc_env('CARECONNECT_DB_HOST', '') === '') ? 'sqlite' : 'mysql';
+$defaultSqlitePath = IS_VERCEL
+    ? '/tmp/careconnect.sqlite'
+    : (APP_ROOT . DIRECTORY_SEPARATOR . 'database' . DIRECTORY_SEPARATOR . 'careconnect.sqlite');
+define('DB_DRIVER', cc_env('CARECONNECT_DB_DRIVER', cc_env('DB_DRIVER', $defaultDbDriver)));
 define('DB_HOST', cc_env('CARECONNECT_DB_HOST', cc_env('DB_HOST', '127.0.0.1')));
 define('DB_PORT', cc_env('CARECONNECT_DB_PORT', cc_env('DB_PORT', '3306')));
 define('DB_NAME', cc_env('CARECONNECT_DB_NAME', cc_env('DB_NAME', 'careconnect')));
 define('DB_USER', cc_env('CARECONNECT_DB_USER', cc_env('DB_USER', 'root')));
 define('DB_PASS', getenv('CARECONNECT_DB_PASS') !== false ? (string)getenv('CARECONNECT_DB_PASS') : cc_env('DB_PASS', ''));
-define('DB_SQLITE_PATH', cc_env('CARECONNECT_SQLITE_PATH', APP_ROOT . DIRECTORY_SEPARATOR . 'database' . DIRECTORY_SEPARATOR . 'careconnect.sqlite'));
+define('DB_SQLITE_PATH', cc_env('CARECONNECT_SQLITE_PATH', $defaultSqlitePath));
 
-// Storage & Upload Paths
-define('STORAGE_DIR', APP_ROOT . DIRECTORY_SEPARATOR . 'storage');
+// Storage & Upload Paths (/tmp on Vercel because serverless bundle filesystem is read-only)
+define('STORAGE_DIR', IS_VERCEL ? '/tmp/careconnect_storage' : (APP_ROOT . DIRECTORY_SEPARATOR . 'storage'));
 define('LOG_DIR', STORAGE_DIR . DIRECTORY_SEPARATOR . 'logs');
 define('CACHE_DIR', STORAGE_DIR . DIRECTORY_SEPARATOR . 'cache');
-define('UPLOAD_DIR', APP_ROOT . DIRECTORY_SEPARATOR . 'uploads');
+define('UPLOAD_DIR', IS_VERCEL ? '/tmp/careconnect_uploads' : (APP_ROOT . DIRECTORY_SEPARATOR . 'uploads'));
 define('UPLOAD_DOCS_DIR', UPLOAD_DIR . DIRECTORY_SEPARATOR . 'documents');
 define('UPLOAD_AVATARS_DIR', UPLOAD_DIR . DIRECTORY_SEPARATOR . 'avatars');
 define('MAX_UPLOAD_BYTES', max(1, (int)cc_env('MAX_UPLOAD_MB', '5')) * 1024 * 1024);
@@ -129,7 +135,8 @@ define('RATE_LIMIT_INQUIRY_MAX', max(3, (int)cc_env('RATE_LIMIT_INQUIRY_MAX', '6
 define('TRUSTED_PROXIES', array_values(array_filter(array_map('trim', explode(',', cc_env('TRUSTED_PROXIES', ''))))));
 
 // Real-Time WebSocket Messaging (server-side secret NEVER exposed to browser; strict key separation)
-define('WS_ENABLED', filter_var(cc_env('WS_ENABLED', 'true'), FILTER_VALIDATE_BOOLEAN));
+// On Vercel serverless, default to false so chat uses clean HTTP polling fallback automatically.
+define('WS_ENABLED', filter_var(cc_env('WS_ENABLED', IS_VERCEL ? 'false' : 'true'), FILTER_VALIDATE_BOOLEAN));
 define('WS_HOST', cc_env('WS_HOST', '127.0.0.1'));
 define('WS_PORT', max(1024, min(65535, (int)cc_env('WS_PORT', '8090'))));
 define('WS_PUBLIC_URL', cc_env('WS_PUBLIC_URL', 'ws://127.0.0.1:8090'));

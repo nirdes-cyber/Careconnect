@@ -1,0 +1,18 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "api/index.php": {
+      "runtime": "vercel-php@0.7.3",
+      "maxDuration": 30,
+      "includeFiles": "{index.php,public/**,dashboard/**,psychologist/**,admin/**,org/**,includes/**,config/**,database/schema_sqlite.sql,database/seed.php}"
+    }
+  },
+  "routes": [
+    { "src": "^/assets/(.*)$", "dest": "/assets/$1" },
+    { "src": "^/manifest\\.webmanifest$", "dest": "/manifest.webmanifest" },
+    { "src": "^/public/sw\\.js$", "dest": "/public/sw.js" },
+    { "src": "^/public/offline\\.html$", "dest": "/public/offline.html" },
+    { "src": "^/(?:\\.env.*|config/.*|includes/.*|database/.*|storage/.*|tests/.*|websocket/.*|uploads/.*|HealLink/.*)$", "status": 403 },
+    { "src": "^/(.*)$", "dest": "/api/index.php" }
+  ]
+}

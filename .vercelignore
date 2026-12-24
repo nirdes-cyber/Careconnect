@@ -1,0 +1,20 @@
+# Local secrets & runtime data (NEVER upload to Vercel)
+.env
+.env.*
+!.env.example
+storage/logs/*
+storage/cache/*
+uploads/avatars/*
+uploads/documents/*
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.log
+*.pem
+*.key
+
+# Unused on Vercel serverless
+tests/
+HealLink/
+websocket/
+.git/
