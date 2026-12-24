@@ -121,7 +121,7 @@ require __DIR__ . '/../includes/layouts/public_header.php';
     <!-- Org Hero -->
     <div style="background:#fff;border:1px solid #e2e8f0;border-radius:20px;padding:28px;margin-bottom:22px;display:flex;gap:22px;flex-wrap:wrap;align-items:center;justify-content:space-between;">
       <div style="display:flex;gap:18px;align-items:center;max-width:740px;">
-        <?php if (!empty($org['logo_path']) && is_file(APP_ROOT . '/' . ltrim((string)$org['logo_path'], '/'))): ?>
+        <?php if (!empty($org['logo_path']) && upload_abs_path((string)$org['logo_path']) !== null): ?>
           <img src="<?= e(url('public/org-logo.php?code=' . rawurlencode($org['org_code']))) ?>" alt="<?= e($org['name']) ?>" style="width:76px;height:76px;border-radius:18px;object-fit:cover;border:1px solid #e2e8f0;flex-shrink:0;">
         <?php else: ?>
           <div style="width:76px;height:76px;border-radius:18px;background:#eef2ff;color:#4f46e5;font-size:1.5rem;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0;"><?= e(mb_strtoupper(mb_substr((string)$org['name'], 0, 2))) ?></div>

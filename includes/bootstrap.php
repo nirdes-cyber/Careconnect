@@ -99,6 +99,15 @@ if (session_status() === PHP_SESSION_NONE && PHP_SAPI !== 'cli') {
     if ($sessionExpired) {
         $_SESSION = [];
         session_regenerate_id(true);
+        if (PHP_SAPI !== 'cli' && !headers_sent()) {
+            setcookie('cc_auth', '', [
+                'expires'  => time() - 42000,
+                'path'     => '/',
+                'httponly' => true,
+                'samesite' => SESSION_SAMESITE,
+                'secure'   => $isHttps,
+            ]);
+        }
         $_SESSION['_flashes'] = [['type' => 'warning', 'message' => 'Your 7-day login session has expired. Please log in again.']];
     }
     $_SESSION['_last_activity'] = $nowTs;
@@ -119,3 +128,17 @@ require_once __DIR__ . '/mailer.php';
 require_once __DIR__ . '/uploads.php';
 require_once __DIR__ . '/notifications.php';
 require_once __DIR__ . '/auth.php';
+
+// On Vercel ephemeral-disk mode (no external MySQL session store yet),
+// restore session cleanly from HMAC-SHA256 signed HttpOnly cc_auth cookie.
+if (defined('IS_VERCEL') && IS_VERCEL && SESSION_DRIVER === 'files' && PHP_SAPI !== 'cli' && empty($_SESSION['user_id']) && !empty($_COOKIE['cc_auth'])) {
+    $restored = cc_read_stateless_auth_cookie();
+    if ($restored !== null) {
+        $_SESSION['user_id'] = (int)$restored['uid'];
+        $_SESSION['user_role'] = (string)$restored['role'];
+        $_SESSION['_login_at'] = (int)$restored['login_at'];
+        $_SESSION['_last_activity'] = time();
+    } else {
+        cc_clear_stateless_auth_cookie();
+    }
+}

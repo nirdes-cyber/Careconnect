@@ -21,10 +21,8 @@ if (!$allowed) {
     exit;
 }
 
-$rel = ltrim(str_replace('\\', '/', (string)$org['logo_path']), '/');
-$full = realpath(APP_ROOT . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $rel));
-$baseDir = realpath(UPLOAD_AVATARS_DIR);
-if (!$full || !$baseDir || !str_starts_with(strtolower($full), strtolower($baseDir)) || !is_file($full)) {
+$full = upload_abs_path((string)$org['logo_path']);
+if ($full === null || !str_starts_with(ltrim(str_replace('\\', '/', (string)$org['logo_path']), '/'), 'uploads/avatars/')) {
     http_response_code(404);
     exit;
 }

@@ -29,15 +29,8 @@ if (!$allowedViewer) {
     exit;
 }
 
-$rel = ltrim($row['avatar_path'], '/');
-if (!str_starts_with($rel, 'uploads/avatars/')) {
-    http_response_code(403);
-    exit;
-}
-
-$full = realpath(APP_ROOT . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $rel));
-$base = realpath(UPLOAD_AVATARS_DIR);
-if (!$full || !$base || !str_starts_with($full, $base . DIRECTORY_SEPARATOR) || !is_file($full)) {
+$full = upload_abs_path((string)$row['avatar_path']);
+if ($full === null || !str_starts_with(ltrim((string)$row['avatar_path'], '/'), 'uploads/avatars/')) {
     http_response_code(404);
     exit;
 }

@@ -211,16 +211,104 @@ function attempt_login(string $email, string $password): array
     return ['ok' => true, 'user' => $user];
 }
 
+function cc_stateless_auth_key(): ?string
+{
+    if (trim((string)APP_KEY) !== '') {
+        return hash('sha256', APP_KEY . '|cc-stateless-auth-v1', true);
+    }
+    if (defined('IS_VERCEL') && IS_VERCEL) {
+        $proj = (string)(getenv('VERCEL_PROJECT_ID') ?: '');
+        $repo = (string)(getenv('VERCEL_GIT_REPO_ID') ?: '');
+        if ($proj !== '' || $repo !== '') {
+            return hash('sha256', 'cc-vercel-auth|' . $proj . '|' . $repo . '|' . APP_NAME, true);
+        }
+    }
+    return null;
+}
+
+function cc_set_stateless_auth_cookie(array $user, int $loginAt): void
+{
+    if (!defined('IS_VERCEL') || !IS_VERCEL || SESSION_DRIVER !== 'files' || PHP_SAPI === 'cli' || headers_sent()) {
+        return;
+    }
+    $key = cc_stateless_auth_key();
+    if ($key === null) {
+        return;
+    }
+    $payload = rtrim(strtr(base64_encode((string)json_encode([
+        'uid'      => (int)$user['id'],
+        'role'     => (string)$user['role'],
+        'login_at' => $loginAt,
+        'exp'      => $loginAt + SESSION_ABSOLUTE_TIMEOUT,
+    ])), '+/', '-_'), '=');
+    $sig = rtrim(strtr(base64_encode(hash_hmac('sha256', $payload, $key, true)), '+/', '-_'), '=');
+    $isHttps = SESSION_SECURE_COOKIE || (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
+    setcookie('cc_auth', $payload . '.' . $sig, [
+        'expires'  => $loginAt + SESSION_ABSOLUTE_TIMEOUT,
+        'path'     => '/',
+        'httponly' => true,
+        'samesite' => SESSION_SAMESITE,
+        'secure'   => $isHttps,
+    ]);
+}
+
+function cc_clear_stateless_auth_cookie(): void
+{
+    if (PHP_SAPI === 'cli' || headers_sent()) {
+        return;
+    }
+    $isHttps = SESSION_SECURE_COOKIE || (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
+    setcookie('cc_auth', '', [
+        'expires'  => time() - 42000,
+        'path'     => '/',
+        'httponly' => true,
+        'samesite' => SESSION_SAMESITE,
+        'secure'   => $isHttps,
+    ]);
+}
+
+function cc_read_stateless_auth_cookie(): ?array
+{
+    $raw = (string)($_COOKIE['cc_auth'] ?? '');
+    if ($raw === '' || !str_contains($raw, '.')) {
+        return null;
+    }
+    $key = cc_stateless_auth_key();
+    if ($key === null) {
+        return null;
+    }
+    [$payload, $sig] = explode('.', $raw, 2);
+    $expected = rtrim(strtr(base64_encode(hash_hmac('sha256', $payload, $key, true)), '+/', '-_'), '=');
+    if (!hash_equals($expected, $sig)) {
+        return null;
+    }
+    $decoded = base64_decode(strtr($payload, '-_', '+/'), true);
+    if ($decoded === false) {
+        return null;
+    }
+    $data = json_decode($decoded, true);
+    if (!is_array($data) || empty($data['uid']) || empty($data['login_at']) || empty($data['exp'])) {
+        return null;
+    }
+    $now = time();
+    if ((int)$data['exp'] <= $now || ($now - (int)$data['login_at']) >= SESSION_ABSOLUTE_TIMEOUT) {
+        return null;
+    }
+    return $data;
+}
+
 function complete_login_session(array $user, string $auditDetail = 'Successful login'): void
 {
     if (session_status() === PHP_SESSION_ACTIVE && PHP_SAPI !== 'cli') {
         session_regenerate_id(true);
     }
 
+    $loginAt = time();
     $_SESSION['user_id'] = (int)$user['id'];
     $_SESSION['user_role'] = $user['role'];
-    $_SESSION['_login_at'] = time();
-    $_SESSION['_last_activity'] = time();
+    $_SESSION['_login_at'] = $loginAt;
+    $_SESSION['_last_activity'] = $loginAt;
+    cc_set_stateless_auth_cookie($user, $loginAt);
 
     $upd = db()->prepare('UPDATE users SET last_login_at = ? WHERE id = ?');
     $upd->execute([sql_now(), (int)$user['id']]);
@@ -381,6 +469,7 @@ function logout_user(): void
         log_audit($uid, 'logout', 'user', $uid, 'User logged out');
     }
     $_SESSION = [];
+    cc_clear_stateless_auth_cookie();
     if (ini_get('session.use_cookies') && PHP_SAPI !== 'cli') {
         $p = session_get_cookie_params();
         setcookie(session_name(), '', time() - 42000, $p['path'], $p['domain'], $p['secure'], $p['httponly']);

@@ -20,15 +20,8 @@ if (!$row || empty($row['id_document_path'])) {
     exit('Document not found.');
 }
 
-$rel = ltrim($row['id_document_path'], '/');
-if (!str_starts_with($rel, 'uploads/documents/')) {
-    http_response_code(403);
-    exit('Forbidden.');
-}
-
-$full = realpath(APP_ROOT . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $rel));
-$base = realpath(UPLOAD_DOCS_DIR);
-if (!$full || !$base || !str_starts_with($full, $base . DIRECTORY_SEPARATOR) || !is_file($full)) {
+$full = upload_abs_path((string)$row['id_document_path']);
+if ($full === null || !str_starts_with(ltrim((string)$row['id_document_path'], '/'), 'uploads/documents/')) {
     http_response_code(404);
     exit('Document file missing.');
 }

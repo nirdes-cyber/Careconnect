@@ -71,7 +71,7 @@ require __DIR__ . '/../includes/layouts/public_header.php';
         ?>
           <article style="background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:22px;display:flex;flex-direction:column;gap:14px;">
             <div style="display:flex;align-items:center;gap:14px;">
-              <?php if (!empty($o['logo_path']) && is_file(APP_ROOT . '/' . ltrim((string)$o['logo_path'], '/'))): ?>
+              <?php if (!empty($o['logo_path']) && upload_abs_path((string)$o['logo_path']) !== null): ?>
                 <img src="<?= e(url('public/org-logo.php?code=' . rawurlencode($o['org_code']))) ?>" alt="<?= e($o['name']) ?>" style="width:54px;height:54px;border-radius:14px;object-fit:cover;border:1px solid #e2e8f0;flex-shrink:0;">
               <?php else: ?>
                 <div style="width:54px;height:54px;border-radius:14px;background:#eef2ff;color:#4f46e5;font-weight:800;font-size:1.1rem;display:flex;align-items:center;justify-content:center;flex-shrink:0;"><?= e($init) ?></div>

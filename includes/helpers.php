@@ -191,12 +191,38 @@ function local_initials_svg(string $initials, string $bgHex = '#4F46E5', int $si
     return 'data:image/svg+xml;base64,' . base64_encode($svg);
 }
 
+function upload_abs_path(?string $relPath): ?string
+{
+    if (!$relPath) {
+        return null;
+    }
+    $clean = ltrim(str_replace('\\', '/', $relPath), '/');
+    if (str_starts_with($clean, 'uploads/avatars/')) {
+        $baseDir = UPLOAD_AVATARS_DIR;
+        $sub = substr($clean, strlen('uploads/avatars/'));
+    } elseif (str_starts_with($clean, 'uploads/documents/')) {
+        $baseDir = UPLOAD_DOCS_DIR;
+        $sub = substr($clean, strlen('uploads/documents/'));
+    } else {
+        return null;
+    }
+    if ($sub === '' || str_contains($sub, '..') || str_contains($sub, '/') || str_contains($sub, "\0")) {
+        return null;
+    }
+    $baseReal = realpath($baseDir);
+    $fullReal = realpath($baseDir . DIRECTORY_SEPARATOR . $sub);
+    if (!$baseReal || !$fullReal || !str_starts_with($fullReal, $baseReal . DIRECTORY_SEPARATOR) || !is_file($fullReal)) {
+        return null;
+    }
+    return $fullReal;
+}
+
 function avatar_url(?array $user, int $size = 128): string
 {
     if ($user && !empty($user['avatar_path']) && !empty($user['id'])) {
-        $full = APP_ROOT . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, ltrim($user['avatar_path'], '/'));
-        if (is_file($full)) {
-            return url('public/avatar.php?u=' . (int)$user['id']);
+        $full = upload_abs_path((string)$user['avatar_path']);
+        if ($full !== null) {
+            return url('public/avatar.php?u=' . (int)$user['id'] . '&v=' . (@filemtime($full) ?: 1));
         }
     }
     $first = trim((string)($user['first_name'] ?? ''));
@@ -377,16 +403,8 @@ function validate_strong_password(string $password): ?string
  */
 function safe_unlink_upload(?string $relPath): void
 {
-    if (!$relPath) {
-        return;
-    }
-    $clean = ltrim(str_replace('\\', '/', $relPath), '/');
-    if (!str_starts_with($clean, 'uploads/documents/') && !str_starts_with($clean, 'uploads/avatars/')) {
-        return;
-    }
-    $full = realpath(APP_ROOT . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $clean));
-    $base = realpath(UPLOAD_DIR);
-    if ($full && $base && str_starts_with($full, $base . DIRECTORY_SEPARATOR) && is_file($full)) {
+    $full = upload_abs_path($relPath);
+    if ($full !== null && is_file($full)) {
         @unlink($full);
     }
 }
