@@ -2144,8 +2144,194 @@ body.dark-mode .cc-inbox-avatar.teal { background: rgba(45, 212, 191, 0.2); colo
   flex-shrink: 0;
 }
 @media (max-width: 720px) {
-  .cc-inbox-row { flex-direction: column; align-items: flex-start; gap: 10px; }
-  .cc-inbox-time { margin-left: 0; }
-  .cc-inbox-preview { white-space: normal; }
-  .cc-inbox-right { width: 100%; justify-content: flex-end; }
+  .cc-inbox-row {
+    display: grid;
+    grid-template-columns: 42px 1fr;
+    gap: 10px 12px;
+    padding: 13px 14px;
+    align-items: start;
+  }
+  .cc-inbox-avatar { width: 42px; height: 42px; border-radius: 12px; }
+  .cc-inbox-time { margin-left: 0; font-size: 0.72rem; }
+  .cc-inbox-preview { white-space: normal; font-size: 0.84rem; }
+  .cc-inbox-right { grid-column: 1 / -1; width: 100%; justify-content: flex-end; flex-wrap: wrap; gap: 6px; padding-top: 6px; border-top: 1px dashed var(--cc-border); }
+}
+
+/* ============================================================
+   CareConnect v6.3 — App-Grade Responsive Chat Box (Desktop & Mobile)
+   ============================================================ */
+.cc-chat-page-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.cc-chat-action-pills {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.cc-chat-safety-bar {
+  padding: 6px 16px;
+  font-size: 0.75rem;
+  color: var(--cc-muted);
+  background: var(--cc-surface-soft);
+  border-top: 1px solid var(--cc-border-soft);
+  line-height: 1.4;
+}
+
+/* Respect HTML [hidden] attribute even when display:flex classes exist */
+[hidden] { display: none !important; }
+
+@media (max-width: 768px) {
+  body.has-sidebar.cc-chat-page,
+  body.has-sidebar.cc-chat-page html {
+    overflow: hidden !important;
+    max-width: 100vw !important;
+  }
+  body.has-sidebar.cc-chat-page footer.main-footer.cc-footer,
+  body.has-sidebar.cc-chat-page .cc-mobile-bottom-nav {
+    display: none !important;
+  }
+  body.has-sidebar.cc-chat-page main.main-content {
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    max-width: 100vw !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+    height: 100dvh !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: calc(var(--cc-topbar-h) + 8px) 10px calc(10px + env(safe-area-inset-bottom, 0px)) !important;
+    overflow: hidden !important;
+  }
+  body.has-sidebar.cc-chat-page .cc-chat-page-actions {
+    flex-shrink: 0;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    margin-bottom: 8px;
+    gap: 6px;
+  }
+  body.has-sidebar.cc-chat-page .cc-chat-page-actions .back-link {
+    padding: 6px 10px !important;
+    font-size: 0.82rem !important;
+  }
+  body.has-sidebar.cc-chat-page .cc-chat-action-pills {
+    gap: 5px;
+    overflow-x: auto;
+    max-width: 100%;
+    min-width: 0;
+    flex-wrap: nowrap;
+  }
+  body.has-sidebar.cc-chat-page .cc-chat-action-pills .cc-btn {
+    padding: 6px 9px !important;
+    font-size: 0.75rem !important;
+    white-space: nowrap;
+  }
+  body.has-sidebar.cc-chat-page .cc-chat-shell {
+    flex: 1 1 auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    height: auto !important;
+    min-height: 0 !important;
+    box-sizing: border-box !important;
+    border-radius: 16px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+  }
+  body.has-sidebar.cc-chat-page .cc-chat-topbar {
+    padding: 10px 12px !important;
+    gap: 6px !important;
+    flex-shrink: 0;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+  }
+  body.has-sidebar.cc-chat-page .cc-chat-topbar > div {
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+  body.has-sidebar.cc-chat-page .cc-chat-topbar > div:first-child {
+    flex: 1 1 100%;
+  }
+  body.has-sidebar.cc-chat-page .cc-chat-topbar .cc-badge {
+    font-size: 0.69rem !important;
+    padding: 3px 7px !important;
+  }
+  body.has-sidebar.cc-chat-page .cc-chat-stream {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    min-width: 0 !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    padding: 12px !important;
+    gap: 10px !important;
+    -webkit-overflow-scrolling: touch;
+  }
+  body.has-sidebar.cc-chat-page .cc-chat-stream .cc-empty-state {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    padding: 20px 14px !important;
+  }
+  body.has-sidebar.cc-chat-page .cc-msg {
+    max-width: 86% !important;
+    padding: 10px 13px !important;
+    font-size: 0.9rem !important;
+    border-radius: 16px !important;
+  }
+  body.has-sidebar.cc-chat-page .cc-chat-safety-bar {
+    padding: 5px 12px !important;
+    font-size: 0.7rem !important;
+    white-space: normal !important;
+    word-break: break-word;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+    flex-shrink: 0;
+  }
+  body.has-sidebar.cc-chat-page .cc-chat-composer {
+    flex-shrink: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+    padding: 8px 10px !important;
+    gap: 8px !important;
+    align-items: center !important;
+  }
+  body.has-sidebar.cc-chat-page .cc-chat-composer textarea {
+    flex: 1 1 0% !important;
+    width: 0 !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    height: 42px !important;
+    min-height: 42px !important;
+    max-height: 92px !important;
+    padding: 9px 13px !important;
+    border-radius: 21px !important;
+    font-size: 16px !important;
+    line-height: 1.3 !important;
+  }
+  body.has-sidebar.cc-chat-page .cc-chat-composer button[type="submit"] {
+    height: 42px !important;
+    padding: 0 14px !important;
+    border-radius: 21px !important;
+    flex: 0 0 auto !important;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.85rem !important;
+    white-space: nowrap;
+  }
 }

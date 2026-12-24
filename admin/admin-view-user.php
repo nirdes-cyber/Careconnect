@@ -20,9 +20,10 @@ if (is_post()) {
     if ($action === 'verify') {
         $pdo->prepare("UPDATE users SET verification_status = 'verified', status = 'active', verified_at = ?, verified_by = ?, verification_note = ?, updated_at = ? WHERE id = ?")
             ->execute([sql_now(), (int)$admin['id'], $note !== '' ? $note : null, sql_now(), $uid]);
-        create_notification($uid, 'verification', 'Identity Verified!', 'Your account identity verification has been approved by Admin.', 'dashboard/userdash/profile.php');
+        create_notification($uid, 'verification', 'Identity Verified!', 'Your account identity verification has been approved by Admin.', 'dashboard/userdash/user-dashboard.php');
+        cc_send_approval_email((string)$target['email'], $target['first_name'] . ' ' . $target['last_name'], 'Member', $note);
         log_audit((int)$admin['id'], 'verify_user', 'user', $uid, 'Approved ID verification');
-        flash('success', 'User verified successfully.');
+        flash('success', 'User verified successfully and approval email sent.');
     } elseif ($action === 'reject') {
         $pdo->prepare("UPDATE users SET verification_status = 'rejected', verification_note = ?, updated_at = ? WHERE id = ?")
             ->execute([$note !== '' ? $note : 'Document unclear or invalid.', sql_now(), $uid]);

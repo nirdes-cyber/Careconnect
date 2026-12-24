@@ -268,7 +268,7 @@ CREATE TABLE IF NOT EXISTS organizations (
   emergency_phone TEXT DEFAULT NULL,
   is_public INTEGER NOT NULL DEFAULT 1,
   logo_path TEXT DEFAULT NULL,
-  status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','suspended')),
+  status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','pending','suspended')),
   created_by INTEGER DEFAULT NULL,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   updated_at TEXT NOT NULL DEFAULT (datetime('now')),

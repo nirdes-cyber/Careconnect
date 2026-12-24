@@ -45,6 +45,34 @@ function dashboard_path_for_role(string $role): string
     };
 }
 
+function is_account_approved(array $user): bool
+{
+    $role = (string)($user['role'] ?? 'user');
+    if (in_array($role, ['super_admin', 'admin'], true)) {
+        return true;
+    }
+    if (($user['verification_status'] ?? '') !== 'verified' || ($user['status'] ?? '') !== 'active') {
+        return false;
+    }
+    if ($role === 'org_admin') {
+        $orgId = (int)($user['organization_id'] ?? 0);
+        if ($orgId <= 0) {
+            return false;
+        }
+        $st = db()->prepare('SELECT status FROM organizations WHERE id = ? LIMIT 1');
+        $st->execute([$orgId]);
+        return $st->fetchColumn() === 'active';
+    }
+    return true;
+}
+
+function login_destination_for_user(array $user): string
+{
+    return is_account_approved($user)
+        ? dashboard_path_for_role((string)$user['role'])
+        : 'public/pending-verification.php';
+}
+
 function is_super_admin(?array $user): bool
 {
     return $user !== null && in_array($user['role'], ['super_admin', 'admin'], true);
@@ -52,7 +80,7 @@ function is_super_admin(?array $user): bool
 
 function redirect_by_role(array $user): never
 {
-    redirect(dashboard_path_for_role($user['role']));
+    redirect(login_destination_for_user($user));
 }
 
 function require_login(): array
@@ -76,6 +104,9 @@ function require_role(string|array $roles): array
     if (!in_array($user['role'], $allowed, true)) {
         flash('error', 'You do not have permission to access that area.');
         redirect_by_role($user);
+    }
+    if (!is_account_approved($user)) {
+        redirect('public/pending-verification.php');
     }
     return $user;
 }
@@ -324,13 +355,24 @@ function register_account(array $data, ?array $docFile = null): array
     $phone = trim($data['phone'] ?? '');
     $password = $data['password'] ?? '';
     $confirm = $data['confirm_password'] ?? '';
-    $role = ($data['role'] ?? 'user') === 'psychologist' ? 'psychologist' : 'user';
+    $reqRole = (string)($data['role'] ?? 'user');
+    $role = match ($reqRole) {
+        'psychologist' => 'psychologist',
+        'organization' => 'org_admin',
+        default        => 'user',
+    };
 
     $idType = trim($data['id_type'] ?? '');
     $idNumber = trim($data['id_number'] ?? '');
     $licenseNumber = trim($data['license_number'] ?? '');
     $specialization = trim($data['specialization'] ?? '');
     $qualification = trim($data['qualification'] ?? '');
+
+    $orgName = trim($data['org_name'] ?? '');
+    $orgTypeCandidate = (string)($data['org_type'] ?? 'hospital');
+    $orgType = in_array($orgTypeCandidate, ['hospital','clinic','school','government','ngo','other'], true)
+        ? $orgTypeCandidate : 'hospital';
+    $orgLocation = trim($data['org_location'] ?? '');
 
     // Validate required fields
     if ($firstName === '' || $lastName === '') {
@@ -350,6 +392,9 @@ function register_account(array $data, ?array $docFile = null): array
     }
     if ($role === 'psychologist' && ($licenseNumber === '' || $specialization === '')) {
         return ['ok' => false, 'error' => 'License number and specialization are required for psychologist registration.'];
+    }
+    if ($role === 'org_admin' && $orgName === '') {
+        return ['ok' => false, 'error' => 'Organization name is required for partner registration.'];
     }
 
     // Enforce unique verified identity constraints (Algorithm 1 in proposal)
@@ -397,22 +442,33 @@ function register_account(array $data, ?array $docFile = null): array
     $username = generate_unique_username($firstName, $lastName);
     $hash = password_hash($password, PASSWORD_DEFAULT);
 
-    // Determine initial status & verification status
-    $verificationStatus = 'unverified';
-    $status = 'active';
-    if ($role === 'psychologist') {
-        $status = 'pending';
-        $verificationStatus = 'pending';
-    } elseif ($idNumber !== '' || $docPath !== null) {
-        $verificationStatus = 'pending';
+    // Every self-registered account waits for Super Admin verification before full dashboard access
+    $verificationStatus = 'pending';
+    $status = $role === 'user' ? 'active' : 'pending';
+    $orgId = null;
+
+    if ($role === 'org_admin') {
+        $orgCode = generate_org_code();
+        $pdo->prepare(
+            "INSERT INTO organizations (org_code, name, org_type, location, contact_email, contact_phone, status)
+             VALUES (?, ?, ?, ?, ?, ?, 'pending')"
+        )->execute([
+            $orgCode,
+            mb_substr($orgName, 0, 160),
+            $orgType,
+            $orgLocation !== '' ? mb_substr($orgLocation, 0, 180) : null,
+            $email,
+            $phone !== '' ? $phone : null,
+        ]);
+        $orgId = (int)$pdo->lastInsertId();
     }
 
     $stmt = $pdo->prepare(
         'INSERT INTO users (
-            first_name, last_name, username, email, phone, password_hash, role, status,
+            first_name, last_name, username, email, phone, password_hash, role, organization_id, status,
             verification_status, id_type, id_number, id_document_path,
             license_number, specialization, qualification
-         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
     );
     $stmt->execute([
         $firstName,
@@ -422,6 +478,7 @@ function register_account(array $data, ?array $docFile = null): array
         $phone !== '' ? $phone : null,
         $hash,
         $role,
+        $orgId,
         $status,
         $verificationStatus,
         $idType !== '' ? $idType : null,
@@ -434,32 +491,38 @@ function register_account(array $data, ?array $docFile = null): array
 
     $newId = (int)$pdo->lastInsertId();
 
+    $roleLabel = match ($role) {
+        'psychologist' => 'Psychologist',
+        'org_admin'    => 'Partner Organization',
+        default        => 'Member',
+    };
+
     create_notification(
         $newId,
         'system',
         'Welcome to CareConnect!',
-        $role === 'psychologist'
-            ? 'Your psychologist application has been received and is pending admin credential verification.'
-            : ($verificationStatus === 'pending'
-                ? 'Your account is created and your identity verification is pending admin review.'
-                : 'Your account is ready. Complete identity verification from your profile to unlock verified member status.'),
-        $role === 'psychologist' ? 'psychologist/psychologist-profile.php' : 'dashboard/userdash/profile.php'
+        "Your {$roleLabel} account was created and is waiting for Super Admin verification.",
+        'public/pending-verification.php'
     );
 
-    if ($verificationStatus === 'pending') {
-        notify_admins(
-            'verification',
-            $role === 'psychologist' ? 'New Psychologist Verification Request' : 'New User Identity Verification',
-            $firstName . ' ' . $lastName . ' (' . $email . ') submitted details for verification.',
-            $role === 'psychologist'
-                ? 'admin/admin-view-psychologist.php?id=' . $newId
-                : 'admin/admin-view-user.php?id=' . $newId
-        );
-    }
+    // ALWAYS notify Super Admin on every new User, Doctor, or Organization registration
+    $adminLink = match ($role) {
+        'psychologist' => 'admin/admin-view-psychologist.php?id=' . $newId,
+        'org_admin'    => 'admin/admin-organizations.php',
+        default        => 'admin/admin-view-user.php?id=' . $newId,
+    };
+    $adminSummary = $role === 'org_admin'
+        ? "New Organization \"{$orgName}\" ({$orgType}) registered by {$firstName} {$lastName} ({$email}) — awaiting approval."
+        : "New {$roleLabel} account: {$firstName} {$lastName} ({$email}) registered — awaiting verification approval.";
+
+    notify_admins('verification', "New {$roleLabel} Pending Approval", $adminSummary, $adminLink);
+
+    // Automatic registration confirmation email
+    cc_send_registration_email($email, $firstName . ' ' . $lastName, $roleLabel);
 
     log_audit($newId, 'register', 'user', $newId, 'Registered as ' . $role);
 
-    return ['ok' => true, 'user_id' => $newId, 'role' => $role];
+    return ['ok' => true, 'user_id' => $newId, 'role' => $role, 'organization_id' => $orgId];
 }
 
 function logout_user(): void

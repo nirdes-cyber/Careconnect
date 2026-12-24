@@ -385,7 +385,7 @@ CREATE TABLE IF NOT EXISTS `organizations` (
   `emergency_phone` VARCHAR(40) DEFAULT NULL,
   `is_public` TINYINT(1) NOT NULL DEFAULT 1,
   `logo_path` VARCHAR(255) DEFAULT NULL,
-  `status` ENUM('active','suspended') NOT NULL DEFAULT 'active',
+  `status` ENUM('active','pending','suspended') NOT NULL DEFAULT 'active',
   `created_by` INT UNSIGNED DEFAULT NULL,
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,

@@ -255,9 +255,17 @@ try {
     $rUnauthDoc = http_client("$baseUrl/admin/download-document.php?user_id=" . (int)$regUser['user_id'], $cGuest, 'GET', [], false);
     assert_true($rUnauthDoc['code'] === 302, 'Guest blocked from protected ID document');
 
-    echo "\n=== 6. User Portal Full E2E + Anonymous Post Creation ===\n";
+    echo "\n=== 6. User Portal Full E2E + Pending Verification Gate + Anonymous Post Creation ===\n";
+    // Before Super Admin approves, newly registered user sees Waiting for Verification page
+    $uWaitLogin = login_via_http($baseUrl, $cUser, 'secret.person@example.test', 'SecurePass99');
+    assert_true(str_contains($uWaitLogin['url'], 'pending-verification.php') && str_contains($uWaitLogin['body'], 'Waiting for Admin Approval'), 'Unapproved user sees Waiting for Verification page upon login');
+    $uDashBlocked = http_client("$baseUrl/dashboard/userdash/user-dashboard.php", $cUser, 'GET', [], false);
+    assert_true($uDashBlocked['code'] === 302 && str_contains($uDashBlocked['redirect'], 'pending-verification.php'), 'Unapproved user blocked from dashboard until Admin approves');
+
+    // Approve user via DB for rest of User Portal E2E (Admin approval UI + email tested in Section 8 & test_v6)
+    $pdo->prepare("UPDATE users SET verification_status = 'verified', status = 'active' WHERE id = ?")->execute([(int)$regUser['user_id']]);
     $uLogin = login_via_http($baseUrl, $cUser, 'secret.person@example.test', 'SecurePass99');
-    assert_true(str_contains($uLogin['url'], 'user-dashboard.php'), 'User login redirects to user-dashboard.php');
+    assert_true(str_contains($uLogin['url'], 'user-dashboard.php'), 'Approved user login redirects to user-dashboard.php');
 
     // RBAC: User cannot open Admin or Psychologist pages
     $uTryAdmin = http_client("$baseUrl/admin/admin-dashboard.php", $cUser, 'GET', [], false);
@@ -370,16 +378,11 @@ try {
     $uRepliesHtml = http_client("$baseUrl/dashboard/userdash/replies.php", $cUser)['body'];
     assert_true(str_contains($uRepliesHtml, 'prioritizing sleep'), 'User receives psychologist reply in Replies page');
 
-    // Unverified psychologist CANNOT reply (even with a valid CSRF token from profile page)
-    login_via_http($baseUrl, $cPendP, 'dr.saurav@careconnect.com', 'Psych@123');
-    $ppProfilePage = http_client("$baseUrl/psychologist/psychologist-profile.php", $cPendP);
-    $ppTry = http_client("$baseUrl/psychologist/psychologist-posts.php", $cPendP, 'POST', [
-        '_csrf_token' => extract_csrf($ppProfilePage['body']),
-        'action'      => 'reply',
-        'post_id'     => (int)$anonPost['id'],
-        'content'     => 'Unauthorized reply attempt before verification.',
-    ]);
-    assert_true(str_contains($ppTry['body'], 'Only admin-verified psychologists'), 'Unverified psychologist blocked from replying');
+    // Unverified psychologist cannot access clinical portal (redirected to waiting screen) and CANNOT reply
+    $sauravWait = login_via_http($baseUrl, $cPendP, 'dr.saurav@careconnect.com', 'Psych@123');
+    assert_true(str_contains($sauravWait['url'], 'pending-verification.php') && str_contains($sauravWait['body'], 'Waiting for Admin Approval'), 'Unverified psychologist lands on Waiting for Verification page');
+    $ppTry = http_client("$baseUrl/psychologist/psychologist-posts.php", $cPendP, 'GET', [], false);
+    assert_true($ppTry['code'] === 302 && str_contains($ppTry['redirect'], 'pending-verification.php'), 'Unverified psychologist blocked from clinical posts queue');
 
     echo "\n=== 8. Admin Panel Full E2E + Verification + CSV Privacy Check ===\n";
     $aLogin = login_via_http($baseUrl, $cAdmin, 'admin@careconnect.com', 'Admin@123');
@@ -568,7 +571,7 @@ try {
     $delFileName = 'document_selfdel_' . bin2hex(random_bytes(4)) . '.pdf';
     $delFileFull = $root . '/uploads/documents/' . $delFileName;
     file_put_contents($delFileFull, '%PDF-1.4 temp');
-    $pdo->prepare('UPDATE users SET id_document_path = ? WHERE id = ?')->execute(['uploads/documents/' . $delFileName, (int)$delUser['user_id']]);
+    $pdo->prepare("UPDATE users SET id_document_path = ?, verification_status = 'verified' WHERE id = ?")->execute(['uploads/documents/' . $delFileName, (int)$delUser['user_id']]);
 
     $cDel = tempnam(sys_get_temp_dir(), 'cc_del_');
     login_via_http($baseUrl, $cDel, 'selfdel@example.test', 'DeleteMe99');

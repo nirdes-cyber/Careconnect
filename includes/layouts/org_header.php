@@ -30,7 +30,7 @@ if ($org && !empty($org['id'])) {
     <link rel="stylesheet" href="<?= e(asset('css/admin/admin-dashboard.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset('css/admin/admin-responsive.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset('css/careconnect-app.css')) ?>?v=6.1">
-    <link rel="stylesheet" href="<?= e(asset('css/careconnect-ui-v2.css')) ?>?v=5.0">
+    <link rel="stylesheet" href="<?= e(asset('css/careconnect-ui-v2.css')) ?>?v=6.4">
     <link rel="icon" href="<?= e(url('favicon.ico')) ?>?v=6.2" sizes="any">
     <link rel="icon" href="<?= e(asset('image/favicon-32.png')) ?>?v=6.2" type="image/png" sizes="32x32">
     <link rel="icon" href="<?= e(asset('image/favicon-192.png')) ?>?v=6.2" type="image/png" sizes="192x192">

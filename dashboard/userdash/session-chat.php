@@ -73,9 +73,12 @@ $wsToken = ($canSend && WS_ENABLED)
 
 $pageTitle = 'Session Chat';
 $activeNav = 'messages';
+$bodyClass = 'cc-chat-page';
 require __DIR__ . '/../../includes/layouts/user_header.php';
 ?>
-        <a href="<?= e(url('dashboard/userdash/messages.php')) ?>" class="back-link"><i class="bi bi-arrow-left"></i> Back to Messages</a>
+        <div class="cc-chat-page-actions">
+            <a href="<?= e(url('dashboard/userdash/messages.php')) ?>" class="back-link" style="margin-bottom:0;"><i class="bi bi-arrow-left"></i> Messages</a>
+        </div>
 
         <div class="cc-chat-shell">
             <div class="cc-chat-topbar">
@@ -127,8 +130,8 @@ require __DIR__ . '/../../includes/layouts/user_header.php';
                 <?php endforeach; endif; ?>
             </div>
 
-            <div style="padding:6px 18px;font-size:0.75rem;color:var(--cc-muted);background:var(--cc-surface-soft);border-top:1px solid var(--cc-border-soft);">
-                <i class="bi bi-shield-check"></i> Links, emails, and contact numbers are automatically blocked &amp; deleted. Messaging stays open even after the session ends.
+            <div class="cc-chat-safety-bar">
+                <i class="bi bi-shield-check"></i> Links, emails &amp; phone numbers blocked automatically. Open even after session ends.
             </div>
             <div id="ccTypingIndicator" class="cc-typing-indicator" hidden></div>
             <div id="ccWsError" class="cc-alert cc-alert-error" style="margin:0 16px 8px;padding:8px 12px;font-size:0.82rem;" hidden></div>
@@ -136,7 +139,7 @@ require __DIR__ . '/../../includes/layouts/user_header.php';
             <?php if ($canSend): ?>
                 <form method="POST" class="cc-chat-composer">
                     <?= csrf_field() ?>
-                    <textarea name="message" rows="1" maxlength="2000" placeholder="Write a private message (no need to share your real name)..." required></textarea>
+                    <textarea name="message" rows="1" maxlength="2000" placeholder="Write a private message..." required></textarea>
                     <button type="submit" class="cc-btn cc-btn-primary"><i class="bi bi-send-fill"></i> Send</button>
                 </form>
             <?php else: ?>

@@ -1,7 +1,7 @@
 # CareConnect — Complete Project Update & Security Report
 
 **Project Title:** CareConnect: Anonymous Mental Health Support and Counseling System  
-**Version:** `v6.2.0` (Vercel Live, Cloud MySQL Ready & QA Release)  
+**Version:** `v6.3.0` (Approval Gate, Automated Mailer, Org Signup & Mobile Chat Release)  
 **Date:** December 24, 2026  
 **Live Test URL:** `https://careconnect-weld-mu.vercel.app/`  
 **Tech Stack:** Core PHP 8.2 · MySQL (MariaDB / XAMPP) · SQLite (Isolated Automated Tests) · Pure PHP RFC 6455 WebSocket Server · Vanilla JS · Custom Flat CSS Design System  
@@ -43,6 +43,7 @@ CareConnect evolved from a static final-semester prototype (`HealLink`) into a *
 | `v6.0.0` | **2FA/TOTP, SVG Mood Charts, PWA & Full Organization Partner Ecosystem:** Added zero-dependency RFC 6238 **2FA / TOTP** (`includes/totp.php`, `public/verify-2fa.php`, AES-256-GCM encrypted with `.env` `TOTP_ENC_KEY`, 8 SHA-256 recovery codes across all 4 portals), offline-safe **SVG Mood Trend & Volume Charts** (`includes/charts.php`), safe static-only **PWA** (`manifest.webmanifest`, `public/sw.js`, `public/offline.html`), **Public Partner Centers Directory & Profiles** (`public/organizations.php`, `public/organization.php`, `public/org-logo.php`), and upgraded **`org/` Portal** (`org-appointments.php` anonymized, `org-inquiries.php`, `org-announcements.php`, `org-profile.php`, inline doctor schedule editor). Fixed `safe_external_url()` `null` check & HTTP `429` inline rendering. Verified **102 PHP files — 0 errors** and **284 / 284 automated tests PASS**. |
 | `v6.1.0` | **Global Password Eye Toggle, Doctor Star Ratings & Silent Private Care Flags:** Added automatic `bi-eye` / `bi-eye-slash` toggle on every password field (`careconnect-ui.js`, `careconnect-app.css`), **`doctor_ratings`** (`1–5` stars after completed sessions, IDOR-proof, recalculates `users.rating` shown on doctor dashboard & public org pages), and **`clinical_flags`** (strictly invisible to users — post `flagged` masked as `Pending`, excluded from GDPR export; visible to doctors, org_admin scoped/anonymized in `org-appointments.php`, and super_admin in `admin-watchlist.php`). Verified **102 PHP files — 0 errors** and **296 / 296 automated tests PASS**. |
 | `v6.2.0` | **Vercel Live Deployment, Cloud MySQL TLS, DB Sessions, Emblem Favicons & QA Guide:** Configured `vercel.json` + `api/index.php` (`vercel-php@0.7.3`) live at `https://careconnect-weld-mu.vercel.app/`; fixed cold-start SQLite `flock()` lock, universal `INSERT OR REPLACE`, `rawurldecode()` space filenames (`About us img.png`), and static asset routing; added **`user_sessions`** DB session handler + `DB_SSL` TLS support (`includes/db_session.php`, `config/database.php`, `VERCEL_DEPLOY.md`); fixed Vercel `/tmp` avatar/upload checks via **`upload_abs_path()`** (7 spots) and refresh logout via HMAC-SHA256 `cc_auth` cookie; generated crisp `6.1 KB` emblem **`favicon.ico`** & multi-size PNGs (`?v=6.2`); and created PDF-ready **`QA_TESTER_GUIDE.md`**. Verified **104 PHP files — 0 errors** and live `HTTP 200` on Vercel (`0` 404/500 errors). |
+| `v6.3.0` | **Approval Gate, Automated Registration/Approval Emails, Org Signup & Mobile Chat Overhaul:** Fixed `notify_admins()` (`role IN ('admin', 'super_admin')`) so Super Admin receives instant registration alerts for every new User, Psychologist, and Partner Organization; added **`public/pending-verification.php`** (*"Waiting for Your Verification"*) gating dashboard access until Super Admin approval; added **Partner Organization** signup + 1-click **`Approve & Activate`**; built authenticated SMTP TLS/SSL mailer (`includes/mailer.php`) sending registration & approval confirmation emails; and rebuilt **Mobile Session Chat (`390×844`)** into a full-screen `100dvh` flex experience (`body.cc-chat-page`, `careconnect-ui-v2.css?v=6.4`) with zero overlap or clipped `Send` button. Verified **105 PHP files — 0 errors**, **312 / 312 automated tests PASS**, and live `390×844` mobile browser QA. |
 
 ---
 
@@ -106,10 +107,11 @@ CareConnect evolved from a static final-semester prototype (`HealLink`) into a *
 
 | Test Suite | Result |
 |---|---|
-| `php tests/check_syntax.php` | **87 PHP files — Errors: 0** |
-| `php tests/run_tests.php` | **149 PASSED \| 0 FAILED** (auth, RBAC, CSRF, XSS, anonymity, reset, pagination, GDPR, chat) |
+| `php tests/check_syntax.php` | **105 PHP files — Errors: 0** |
+| `php tests/run_tests.php` | **152 PASSED \| 0 FAILED** (auth, approval gate, RBAC, CSRF, XSS, anonymity, reset, pagination, GDPR, chat) |
 | `php tests/test_v4_features.php` | **39 PASSED \| 0 FAILED** (anti-leak guard, post-session chat, auto-report, share/revoke, IDOR, smart notifications) |
-| `php tests/test_v5_multitenant.php` | **23 PASSED \| 0 FAILED** (7-day `168h` session expiry, multi-tenant RBAC, cross-tenant IDOR block, consultation history anonymity & `403` guards) |
+| `php tests/test_v5_multitenant.php` | **33 PASSED \| 0 FAILED** (7-day `168h` session expiry, multi-tenant RBAC, cross-tenant IDOR block, consultation history anonymity & `403` guards, avatar & i18n, watchlist) |
+| `php tests/test_v6_features.php` | **77 PASSED \| 0 FAILED** (2FA/TOTP AES-256-GCM, SVG charts, PWA, Partner Centers, Org Admin cross-tenant isolation, ratings, silent clinical flags, v6.3 approval gate, org signup, mailer, mobile chat layout) |
 | `php tests/test_websocket.php` | **11 PASSED \| 0 FAILED** (first-frame auth, forged `401`, CSWSH `403`, IDOR `403`, zero PII leak) |
 | `php tests/load_test.php` (Dual-node Round-Robin) | **120 / 120 HTTP 200 (60/60 split), 0 errors, `89.2 req/s`, avg `69.9ms`, p50 `68.5ms`, p95 `138.2ms`** |
 | Live Browser QA (`1280×800` & `390×844`) | **PASS** across User, Psychologist, Admin, sidebar `Ctrl + B`, flat UI, fixed sticky footer (`v4.3.0`), `Aarambha Core Technology` footer branding, Messages, Reports, Payments |

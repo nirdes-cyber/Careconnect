@@ -32,7 +32,7 @@ function create_notification(int $userId, string $type, string $title, string $m
 
 function notify_admins(string $type, string $title, string $message, ?string $link = null): void
 {
-    $admins = db()->query("SELECT id FROM users WHERE role = 'admin' AND status = 'active'")->fetchAll();
+    $admins = db()->query("SELECT id FROM users WHERE role IN ('admin', 'super_admin') AND status = 'active'")->fetchAll();
     foreach ($admins as $admin) {
         create_notification((int)$admin['id'], $type, $title, $message, $link);
     }

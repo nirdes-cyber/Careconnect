@@ -19,9 +19,10 @@ if (is_post()) {
     if ($action === 'verify') {
         $pdo->prepare("UPDATE users SET verification_status = 'verified', status = 'active', verified_at = ?, verified_by = ?, updated_at = ? WHERE id = ?")
             ->execute([sql_now(), (int)$admin['id'], sql_now(), $targetId]);
-        create_notification($targetId, 'verification', 'Identity Verified!', 'Your identity has been verified by the administrator. Thank you for helping keep CareConnect safe.', 'dashboard/userdash/profile.php');
+        create_notification($targetId, 'verification', 'Identity Verified!', 'Your identity has been verified by the administrator. Thank you for helping keep CareConnect safe.', 'dashboard/userdash/user-dashboard.php');
+        cc_send_approval_email((string)$target['email'], $target['first_name'] . ' ' . $target['last_name'], 'Member');
         log_audit((int)$admin['id'], 'verify_user', 'user', $targetId, 'Verified ' . $target['email']);
-        flash('success', $target['first_name'] . ' has been verified.');
+        flash('success', $target['first_name'] . ' has been verified and an approval email was sent.');
     } elseif ($action === 'suspend') {
         $pdo->prepare("UPDATE users SET status = 'suspended', updated_at = ? WHERE id = ?")->execute([sql_now(), $targetId]);
         log_audit((int)$admin['id'], 'suspend_user', 'user', $targetId, 'Suspended ' . $target['email']);

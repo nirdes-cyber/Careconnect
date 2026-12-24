@@ -119,14 +119,15 @@ $activePatientFlags = (int)$activeFlagStmt->fetchColumn();
 
 $pageTitle = 'Session Chat';
 $activeNav = 'messages';
+$bodyClass = 'cc-chat-page';
 require __DIR__ . '/../includes/layouts/psych_header.php';
 ?>
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
-            <a href="<?= e(url('psychologist/messages.php')) ?>" class="back-link" style="margin-bottom:0;"><i class="bi bi-arrow-left"></i> Back to Messages</a>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                <button type="button" class="cc-btn cc-btn-warning cc-btn-sm" data-modal-open="privateFlagModal"><i class="bi bi-flag-fill"></i> Private Care Flag<?= $activePatientFlags > 0 ? ' (' . $activePatientFlags . ')' : '' ?></button>
+        <div class="cc-chat-page-actions">
+            <a href="<?= e(url('psychologist/messages.php')) ?>" class="back-link" style="margin-bottom:0;"><i class="bi bi-arrow-left"></i> Messages</a>
+            <div class="cc-chat-action-pills">
+                <button type="button" class="cc-btn cc-btn-warning cc-btn-sm" data-modal-open="privateFlagModal"><i class="bi bi-flag-fill"></i> Care Flag<?= $activePatientFlags > 0 ? ' (' . $activePatientFlags . ')' : '' ?></button>
                 <a href="<?= e(url('public/patient-history.php?appt_id=' . $apptId)) ?>" class="cc-btn cc-btn-light cc-btn-sm"><i class="bi bi-clock-history"></i> History</a>
-                <a href="<?= e(url('psychologist/reports.php?appt_id=' . $apptId . '&auto=1')) ?>" class="cc-btn cc-btn-primary cc-btn-sm"><i class="bi bi-file-earmark-medical"></i> Auto-Generate Patient Report</a>
+                <a href="<?= e(url('psychologist/reports.php?appt_id=' . $apptId . '&auto=1')) ?>" class="cc-btn cc-btn-primary cc-btn-sm"><i class="bi bi-file-earmark-medical"></i> Auto Report</a>
             </div>
         </div>
 
@@ -179,8 +180,8 @@ require __DIR__ . '/../includes/layouts/psych_header.php';
                 <?php endforeach; endif; ?>
             </div>
 
-            <div style="padding:6px 18px;font-size:0.75rem;color:var(--cc-muted);background:var(--cc-surface-soft);border-top:1px solid var(--cc-border-soft);">
-                <i class="bi bi-shield-check"></i> Links, emails, and contact numbers are automatically blocked &amp; deleted. Messaging stays open even after session completion.
+            <div class="cc-chat-safety-bar">
+                <i class="bi bi-shield-check"></i> Links, emails &amp; phone numbers blocked automatically. Open even after session ends.
             </div>
             <div id="ccTypingIndicator" class="cc-typing-indicator" hidden></div>
             <div id="ccWsError" class="cc-alert cc-alert-error" style="margin:0 16px 8px;padding:8px 12px;font-size:0.82rem;" hidden></div>
@@ -188,7 +189,7 @@ require __DIR__ . '/../includes/layouts/psych_header.php';
             <?php if ($canSend): ?>
                 <form method="POST" class="cc-chat-composer">
                     <?= csrf_field() ?>
-                    <textarea name="message" rows="1" maxlength="2000" placeholder="Write compassionate counseling guidance (do not ask for real identity)..." required></textarea>
+                    <textarea name="message" rows="1" maxlength="2000" placeholder="Write compassionate guidance..." required></textarea>
                     <button type="submit" class="cc-btn cc-btn-primary"><i class="bi bi-send-fill"></i> Send</button>
                 </form>
             <?php else: ?>

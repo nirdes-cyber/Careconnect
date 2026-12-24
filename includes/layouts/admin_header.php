@@ -7,6 +7,8 @@ $extraCss = $extraCss ?? [];
 $avatar = avatar_url($user, 96);
 $openReportsCount = (int)db()->query("SELECT COUNT(*) FROM reports WHERE status = 'open'")->fetchColumn();
 $pendingPsychCount = (int)db()->query("SELECT COUNT(*) FROM users WHERE role = 'psychologist' AND verification_status = 'pending'")->fetchColumn();
+$pendingOrgCount = (int)db()->query("SELECT COUNT(*) FROM organizations WHERE status = 'pending'")->fetchColumn();
+$pendingUserHeaderCount = (int)db()->query("SELECT COUNT(*) FROM users WHERE role = 'user' AND verification_status = 'pending'")->fetchColumn();
 $watchlistCount = count(cc_get_wellness_watchlist(14));
 $adminUnreadNotifs = unread_notification_count((int)$user['id']);
 ?>
@@ -26,7 +28,7 @@ $adminUnreadNotifs = unread_notification_count((int)$user['id']);
         <link rel="stylesheet" href="<?= e(asset($css)) ?>">
     <?php endforeach; ?>
     <link rel="stylesheet" href="<?= e(asset('css/careconnect-app.css')) ?>?v=6.1">
-    <link rel="stylesheet" href="<?= e(asset('css/careconnect-ui-v2.css')) ?>?v=5.0">
+    <link rel="stylesheet" href="<?= e(asset('css/careconnect-ui-v2.css')) ?>?v=6.4">
     <link rel="icon" href="<?= e(url('favicon.ico')) ?>?v=6.2" sizes="any">
     <link rel="icon" href="<?= e(asset('image/favicon-32.png')) ?>?v=6.2" type="image/png" sizes="32x32">
     <link rel="icon" href="<?= e(asset('image/favicon-192.png')) ?>?v=6.2" type="image/png" sizes="192x192">
@@ -58,6 +60,7 @@ $adminUnreadNotifs = unread_notification_count((int)$user['id']);
             </a>
             <a href="<?= e(url('admin/admin-organizations.php')) ?>" class="cc-sb-link <?= $activeNav === 'organizations' ? 'active' : '' ?>" data-tooltip="<?= e(t('Organizations')) ?>">
                 <i class="bi bi-buildings-fill"></i><span class="cc-sb-label"><?= e(t('Organizations')) ?></span>
+                <?php if ($pendingOrgCount > 0): ?><span class="cc-sb-badge warn"><?= $pendingOrgCount ?></span><?php endif; ?>
             </a>
             <a href="<?= e(url('admin/admin-watchlist.php')) ?>" class="cc-sb-link <?= $activeNav === 'watchlist' ? 'active' : '' ?>" data-tooltip="<?= e(t('Watchlist')) ?>">
                 <i class="bi bi-heart-pulse-fill"></i><span class="cc-sb-label"><?= e(t('Watchlist')) ?></span>
@@ -65,6 +68,7 @@ $adminUnreadNotifs = unread_notification_count((int)$user['id']);
             </a>
             <a href="<?= e(url('admin/admin-users.php')) ?>" class="cc-sb-link <?= $activeNav === 'users' ? 'active' : '' ?>" data-tooltip="<?= e(t('Users')) ?>">
                 <i class="bi bi-people-fill"></i><span class="cc-sb-label"><?= e(t('Users')) ?></span>
+                <?php if ($pendingUserHeaderCount > 0): ?><span class="cc-sb-badge warn"><?= $pendingUserHeaderCount ?></span><?php endif; ?>
             </a>
             <a href="<?= e(url('admin/admin-psychologists.php')) ?>" class="cc-sb-link <?= $activeNav === 'psychologists' ? 'active' : '' ?>" data-tooltip="<?= e(t('Psychologists')) ?>">
                 <i class="bi bi-person-badge-fill"></i><span class="cc-sb-label"><?= e(t('Psychologists')) ?></span>

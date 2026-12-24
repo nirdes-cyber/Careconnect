@@ -32,7 +32,8 @@ if (is_post()) {
             );
         }
         log_audit((int)$admin['id'], 'verify_psychologist', 'user', $pid, 'Verified ' . $psych['license_number']);
-        flash('success', $psych['first_name'] . ' ' . $psych['last_name'] . ' is now verified & active!');
+        cc_send_approval_email((string)$psych['email'], $psych['first_name'] . ' ' . $psych['last_name'], 'Psychologist');
+        flash('success', $psych['first_name'] . ' ' . $psych['last_name'] . ' is now verified & active (approval email sent)!');
     } elseif ($action === 'suspend') {
         $pdo->prepare("UPDATE users SET status = 'suspended', updated_at = ? WHERE id = ?")->execute([sql_now(), $pid]);
         log_audit((int)$admin['id'], 'suspend_psychologist', 'user', $pid, $psych['email']);

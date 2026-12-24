@@ -33,7 +33,8 @@ if (is_post()) {
             );
         }
         log_audit((int)$admin['id'], 'verify_psychologist', 'user', $pid, $psych['license_number']);
-        flash('success', 'Psychologist approved and verified!');
+        cc_send_approval_email((string)$psych['email'], $psych['first_name'] . ' ' . $psych['last_name'], 'Psychologist', $note);
+        flash('success', 'Psychologist approved and verified (approval email sent)!');
     } elseif ($action === 'reject') {
         $pdo->prepare("UPDATE users SET verification_status = 'rejected', status = 'pending', verification_note = ?, updated_at = ? WHERE id = ?")
             ->execute([$note !== '' ? $note : 'Credential document could not be verified.', sql_now(), $pid]);

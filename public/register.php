@@ -16,6 +16,9 @@ $old = [
     'license_number' => '',
     'specialization' => '',
     'qualification'  => '',
+    'org_name'       => '',
+    'org_type'       => 'hospital',
+    'org_location'   => '',
 ];
 
 if (is_post()) {
@@ -37,12 +40,10 @@ if (is_post()) {
             if ($res['ok']) {
                 $loginRes = attempt_login($_POST['email'] ?? '', $_POST['password'] ?? '');
                 if ($loginRes['ok']) {
-                    flash('success', $res['role'] === 'psychologist'
-                        ? 'Account created! Your credentials have been sent for admin verification.'
-                        : 'Welcome to CareConnect! Your account has been created successfully.');
-                    redirect_by_role($loginRes['user']);
+                    flash('success', 'Account created! Confirmation email sent. Waiting for Super Admin verification before full dashboard access.');
+                    redirect('public/pending-verification.php');
                 }
-                flash('success', 'Account created! Please log in.');
+                flash('success', 'Account created! Please log in to check your verification status.');
                 redirect('public/login.php');
             } else {
                 flash('error', $res['error']);
@@ -133,8 +134,9 @@ require __DIR__ . '/../includes/layouts/public_header.php';
           <div class="input-group">
             <label for="role">I am registering as *</label>
             <select id="role" name="role" required>
-              <option value="user" <?= $old['role'] !== 'psychologist' ? 'selected' : '' ?>>User (Seeking Support)</option>
+              <option value="user" <?= !in_array($old['role'], ['psychologist','organization'], true) ? 'selected' : '' ?>>User (Seeking Support)</option>
               <option value="psychologist" <?= $old['role'] === 'psychologist' ? 'selected' : '' ?>>Psychologist (Licensed Professional)</option>
+              <option value="organization" <?= $old['role'] === 'organization' ? 'selected' : '' ?>>Partner Organization (Hospital / Clinic / School / NGO)</option>
             </select>
           </div>
 
@@ -185,6 +187,29 @@ require __DIR__ . '/../includes/layouts/public_header.php';
             </div>
           </div>
 
+          <!-- Partner Organization Box -->
+          <div class="cc-conditional-box" id="orgVerifyBox" style="display:none;">
+            <h4><i class="bi bi-buildings"></i> Partner Organization Details</h4>
+            <div class="input-row">
+              <div class="input-group">
+                <label for="org_name">Organization Name *</label>
+                <input id="org_name" name="org_name" type="text" placeholder="e.g. Lumbini Mental Wellness Center" value="<?= e($old['org_name']) ?>" />
+              </div>
+              <div class="input-group">
+                <label for="org_type">Organization Type *</label>
+                <select id="org_type" name="org_type">
+                  <?php foreach (['hospital','clinic','school','government','ngo','other'] as $ot): ?>
+                    <option value="<?= e($ot) ?>" <?= $old['org_type'] === $ot ? 'selected' : '' ?>><?= e(ucfirst($ot)) ?></option>
+                  <?php endforeach; ?>
+                </select>
+              </div>
+            </div>
+            <div class="input-group">
+              <label for="org_location">City / Address</label>
+              <input id="org_location" name="org_location" type="text" placeholder="e.g. Ghorahi, Dang, Nepal" value="<?= e($old['org_location']) ?>" />
+            </div>
+          </div>
+
           <div class="input-row">
             <div class="input-group">
               <label for="password">Password * (min 8 chars, letters + numbers)</label>
@@ -216,19 +241,25 @@ document.addEventListener('DOMContentLoaded', function () {
     const roleSelect = document.getElementById('role');
     const userBox = document.getElementById('userVerifyBox');
     const psychBox = document.getElementById('psychVerifyBox');
+    const orgBox = document.getElementById('orgVerifyBox');
     const userFile = document.getElementById('id_document_user');
     const psychFile = document.getElementById('id_document_psych');
     const licInput = document.getElementById('license_number');
     const specInput = document.getElementById('specialization');
+    const orgNameInput = document.getElementById('org_name');
 
     function syncRole() {
-        const isPsych = roleSelect.value === 'psychologist';
-        userBox.style.display = isPsych ? 'none' : 'grid';
+        const val = roleSelect.value;
+        const isPsych = val === 'psychologist';
+        const isOrg = val === 'organization';
+        userBox.style.display = (!isPsych && !isOrg) ? 'grid' : 'none';
         psychBox.style.display = isPsych ? 'grid' : 'none';
-        userFile.disabled = isPsych;
+        orgBox.style.display = isOrg ? 'grid' : 'none';
+        userFile.disabled = (isPsych || isOrg);
         psychFile.disabled = !isPsych;
         licInput.required = isPsych;
         specInput.required = isPsych;
+        orgNameInput.required = isOrg;
     }
     roleSelect.addEventListener('change', syncRole);
     syncRole();

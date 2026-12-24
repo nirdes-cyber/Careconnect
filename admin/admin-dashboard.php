@@ -11,6 +11,7 @@ $totalPosts = (int)$pdo->query('SELECT COUNT(*) FROM posts')->fetchColumn();
 $totalReplies = (int)$pdo->query('SELECT COUNT(*) FROM replies')->fetchColumn();
 $pendingPsychs = (int)$pdo->query("SELECT COUNT(*) FROM users WHERE role = 'psychologist' AND verification_status = 'pending'")->fetchColumn();
 $pendingUsers = (int)$pdo->query("SELECT COUNT(*) FROM users WHERE role = 'user' AND verification_status = 'pending'")->fetchColumn();
+$pendingOrgs = (int)$pdo->query("SELECT COUNT(*) FROM organizations WHERE status = 'pending'")->fetchColumn();
 $openReports = (int)$pdo->query("SELECT COUNT(*) FROM reports WHERE status = 'open'")->fetchColumn();
 $totalReports = (int)$pdo->query('SELECT COUNT(*) FROM reports')->fetchColumn();
 $totalAppts = (int)$pdo->query('SELECT COUNT(*) FROM appointments')->fetchColumn();
@@ -22,10 +23,11 @@ $psychVerifPct = $totalPsychs > 0 ? (int)round(($verifiedPsychs / $totalPsychs) 
 $resolvedPct = $totalReports > 0 ? (int)round((($totalReports - $openReports) / $totalReports) * 100) : 0;
 
 $pendingQueue = $pdo->query(
-    "SELECT id, first_name, last_name, email, role, id_type, license_number, specialization, created_at
-     FROM users
-     WHERE verification_status = 'pending' AND role IN ('user','psychologist')
-     ORDER BY created_at DESC LIMIT 6"
+    "SELECT u.id, u.first_name, u.last_name, u.email, u.role, u.id_type, u.license_number, u.specialization, u.created_at, o.name AS org_name
+     FROM users u
+     LEFT JOIN organizations o ON o.id = u.organization_id
+     WHERE u.verification_status = 'pending' AND u.role IN ('user','psychologist','org_admin')
+     ORDER BY u.created_at DESC LIMIT 8"
 )->fetchAll();
 
 $recentAudit = $pdo->query(
@@ -48,7 +50,7 @@ require __DIR__ . '/../includes/layouts/admin_header.php';
             </div>
             <div class="cc-welcome-right">
                 <div class="cc-welcome-metric">
-                    <strong class="counter" data-target="<?= $pendingPsychs + $pendingUsers ?>"><?= $pendingPsychs + $pendingUsers ?></strong>
+                    <strong class="counter" data-target="<?= $pendingPsychs + $pendingUsers + $pendingOrgs ?>"><?= $pendingPsychs + $pendingUsers + $pendingOrgs ?></strong>
                     <span>Pending Reviews</span>
                 </div>
                 <div style="display:flex;flex-direction:column;gap:8px;">
@@ -61,7 +63,7 @@ require __DIR__ . '/../includes/layouts/admin_header.php';
         <!-- Quick Ops Pills -->
         <div class="cc-quick-pill-bar">
             <a href="<?= e(url('admin/admin-watchlist.php')) ?>" class="cc-quick-pill <?= $watchlistPreview ? 'danger' : '' ?>"><i class="bi bi-heart-pulse-fill"></i> Watchlist (<?= count($watchlistPreview) ?>)</a>
-            <a href="<?= e(url('admin/admin-organizations.php')) ?>" class="cc-quick-pill"><i class="bi bi-buildings"></i> Organizations</a>
+            <a href="<?= e(url('admin/admin-organizations.php')) ?>" class="cc-quick-pill <?= $pendingOrgs > 0 ? 'danger' : '' ?>"><i class="bi bi-buildings"></i> Organizations<?= $pendingOrgs > 0 ? " ($pendingOrgs pending)" : '' ?></a>
             <a href="<?= e(url('admin/admin-users.php?verification=pending')) ?>" class="cc-quick-pill"><i class="bi bi-person-check"></i> Pending Users (<?= $pendingUsers ?>)</a>
             <a href="<?= e(url('admin/admin-psychologists.php?verification=pending')) ?>" class="cc-quick-pill"><i class="bi bi-award"></i> Pending Doctors (<?= $pendingPsychs ?>)</a>
             <a href="<?= e(url('admin/admin-reports.php')) ?>" class="cc-quick-pill"><i class="bi bi-bar-chart-line"></i> Analytics &amp; CSV</a>
@@ -158,7 +160,7 @@ require __DIR__ . '/../includes/layouts/admin_header.php';
                 <div class="cc-card-header">
                     <h3><i class="bi bi-shield-exclamation"></i> Pending Verification Queue</h3>
                     <div style="display:flex;align-items:center;gap:8px;">
-                        <span class="cc-badge cc-badge-pending"><?= $pendingPsychs + $pendingUsers ?> Pending</span>
+                        <span class="cc-badge cc-badge-pending"><?= $pendingPsychs + $pendingUsers + $pendingOrgs ?> Pending</span>
                         <?php if ($pendingPsychs + $pendingUsers > 6): ?>
                             <a href="<?= e(url('admin/admin-psychologists.php?verification=pending')) ?>" class="cc-link-more">View All</a>
                         <?php endif; ?>
@@ -174,8 +176,8 @@ require __DIR__ . '/../includes/layouts/admin_header.php';
                     <div class="cc-list-item">
                         <div class="cc-list-top" style="align-items:center;">
                             <div>
-                                <span class="cc-list-title"><?= e($q['first_name'] . ' ' . $q['last_name']) ?></span>
-                                <span class="cc-badge <?= $q['role'] === 'psychologist' ? 'cc-badge-new' : 'cc-badge-public' ?>" style="margin-left:6px;"><?= e(ucfirst($q['role'])) ?></span>
+                                <span class="cc-list-title"><?= e($q['role'] === 'org_admin' && !empty($q['org_name']) ? $q['org_name'] : ($q['first_name'] . ' ' . $q['last_name'])) ?></span>
+                                <span class="cc-badge <?= $q['role'] === 'psychologist' ? 'cc-badge-new' : ($q['role'] === 'org_admin' ? 'cc-badge-pending' : 'cc-badge-public') ?>" style="margin-left:6px;"><?= e($q['role'] === 'org_admin' ? 'Organization' : ucfirst($q['role'])) ?></span>
                                 <div class="cc-list-meta" style="margin-top:4px;">
                                     <span><?= e($q['email']) ?></span>
                                     <?php if ($q['role'] === 'psychologist' && $q['license_number']): ?>
@@ -185,7 +187,12 @@ require __DIR__ . '/../includes/layouts/admin_header.php';
                                     <?php endif; ?>
                                 </div>
                             </div>
-                            <a href="<?= e(url($q['role'] === 'psychologist' ? 'admin/admin-view-psychologist.php?id=' . (int)$q['id'] : 'admin/admin-view-user.php?id=' . (int)$q['id'])) ?>" class="cc-btn cc-btn-primary cc-btn-sm">
+                            <?php $revHref = match ($q['role']) {
+                                'psychologist' => 'admin/admin-view-psychologist.php?id=' . (int)$q['id'],
+                                'org_admin'    => 'admin/admin-organizations.php',
+                                default        => 'admin/admin-view-user.php?id=' . (int)$q['id'],
+                            }; ?>
+                            <a href="<?= e(url($revHref)) ?>" class="cc-btn cc-btn-primary cc-btn-sm">
                                 Review <i class="bi bi-arrow-right"></i>
                             </a>
                         </div>

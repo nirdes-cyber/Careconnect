@@ -7,6 +7,7 @@ $user = $user ?? current_user() ?? ['id' => 0, 'first_name' => 'Member', 'last_n
 $pageTitle = $pageTitle ?? 'Dashboard';
 $activeNav = $activeNav ?? 'dashboard';
 $extraCss = $extraCss ?? [];
+$bodyClass = $bodyClass ?? '';
 $unreadCount = unread_notification_count((int)$user['id']);
 $unreadChatCount = unread_chat_message_count((int)$user['id'], 'user');
 $avatar = avatar_url($user, 96);
@@ -28,7 +29,7 @@ $avatar = avatar_url($user, 96);
         <link rel="stylesheet" href="<?= e(asset($css)) ?>">
     <?php endforeach; ?>
     <link rel="stylesheet" href="<?= e(asset('css/careconnect-app.css')) ?>?v=6.1">
-    <link rel="stylesheet" href="<?= e(asset('css/careconnect-ui-v2.css')) ?>?v=4.3.1">
+    <link rel="stylesheet" href="<?= e(asset('css/careconnect-ui-v2.css')) ?>?v=6.4">
     <link rel="icon" href="<?= e(url('favicon.ico')) ?>?v=6.2" sizes="any">
     <link rel="icon" href="<?= e(asset('image/favicon-32.png')) ?>?v=6.2" type="image/png" sizes="32x32">
     <link rel="icon" href="<?= e(asset('image/favicon-192.png')) ?>?v=6.2" type="image/png" sizes="192x192">
@@ -37,7 +38,7 @@ $avatar = avatar_url($user, 96);
     <link rel="manifest" href="<?= e(url('manifest.webmanifest')) ?>">
     <meta name="theme-color" content="#4f46e5">
 </head>
-<body class="has-sidebar">
+<body class="has-sidebar<?= $bodyClass !== '' ? ' ' . e($bodyClass) : '' ?>">
 <script>try{if(localStorage.getItem('careconnect-sidebar-collapsed')==='1'&&window.innerWidth>1024){document.body.classList.add('sidebar-collapsed');}if(localStorage.getItem('careconnect-theme')==='dark'){document.body.classList.add('dark-mode');}}catch(e){}</script>
 
     <!-- Collapsible Left Sidebar (Desktop icon-only via Ctrl+B / Mobile slide-over drawer) -->

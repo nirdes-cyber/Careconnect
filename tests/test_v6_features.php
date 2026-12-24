@@ -459,6 +459,78 @@ try {
     ]);
     $flagStatus = (string)db()->query("SELECT status FROM clinical_flags WHERE id = {$flagId}")->fetchColumn();
     t_assert($resFlag['code'] === 302 && $flagStatus === 'resolved', 'Super Admin resolves private clinical flag cleanly');
+
+    echo "\n=== 7. v6.3: Approval Gate, Registration/Approval Emails, Org Signup & Mobile Chat ===\n";
+    @unlink(LOG_DIR . DIRECTORY_SEPARATOR . 'mail.log');
+
+    // Register a new user WITHOUT optional ID doc -> still notifies Admin, sends email & enforces waiting screen
+    $newU = register_account([
+        'first_name'       => 'Sita',
+        'last_name'        => 'Karki',
+        'email'            => 'sita.pending@example.test',
+        'password'         => 'SitaPass99',
+        'confirm_password' => 'SitaPass99',
+        'role'             => 'user',
+    ]);
+    t_assert($newU['ok'] === true, 'New user registers with chosen email & password');
+    $sitaAdminNotif = (int)db()->query("SELECT COUNT(*) FROM notifications WHERE title LIKE '%Member Pending Approval%' AND message LIKE '%sita.pending@example.test%'")->fetchColumn();
+    t_assert($sitaAdminNotif >= 1, 'Super Admin notified immediately of new user awaiting approval');
+
+    // Login as new unverified user -> lands on pending-verification.php
+    $sitaCk = $cookieDir . '/sita.txt';
+    $sl1 = http_req($base . '/public/login.php', $sitaCk);
+    $sl2 = http_req($base . '/public/login.php', $sitaCk, ['_csrf_token' => get_csrf($sl1['body']), 'email' => 'sita.pending@example.test', 'password' => 'SitaPass99']);
+    t_assert($sl2['code'] === 302 && str_contains($sl2['location'], 'pending-verification.php'), 'Unapproved user login redirects to Waiting for Verification');
+    $sWaitPage = http_req($base . '/public/pending-verification.php', $sitaCk);
+    t_assert($sWaitPage['code'] === 200 && str_contains($sWaitPage['body'], 'Waiting for Admin Approval'), 'pending-verification.php displays clear waiting message');
+
+    // Super Admin approves user -> sends approval email -> user now enters dashboard!
+    $saUsers = http_req($base . '/admin/admin-users.php', $saCk);
+    http_req($base . '/admin/admin-users.php', $saCk, [
+        '_csrf_token' => get_csrf($saUsers['body']),
+        'action'      => 'verify',
+        'user_id'     => (string)$newU['user_id'],
+    ]);
+    $sDashOk = http_req($base . '/dashboard/userdash/user-dashboard.php', $sitaCk);
+    t_assert($sDashOk['code'] === 200 && str_contains($sDashOk['body'], 'Hello, Sita'), 'Approved user immediately unlocks user-dashboard.php');
+
+    // Partner Organization self-registration -> Waiting -> Super Admin Approve & Activate
+    $newOrg = register_account([
+        'first_name'       => 'Ramesh',
+        'last_name'        => 'Ghimire',
+        'email'            => 'ramesh.org@example.test',
+        'password'         => 'OrgPass99',
+        'confirm_password' => 'OrgPass99',
+        'role'             => 'organization',
+        'org_name'         => 'Butwal Mental Wellness Clinic',
+        'org_type'         => 'clinic',
+        'org_location'     => 'Butwal, Nepal',
+    ]);
+    t_assert($newOrg['ok'] === true && !empty($newOrg['organization_id']), 'Partner Organization registers cleanly in pending status');
+    $roCk = $cookieDir . '/rorg.txt';
+    $ro1 = http_req($base . '/public/login.php', $roCk);
+    $ro2 = http_req($base . '/public/login.php', $roCk, ['_csrf_token' => get_csrf($ro1['body']), 'email' => 'ramesh.org@example.test', 'password' => 'OrgPass99']);
+    t_assert($ro2['code'] === 302 && str_contains($ro2['location'], 'pending-verification.php'), 'Pending Organization Admin sees Waiting for Verification');
+
+    $saOrgs = http_req($base . '/admin/admin-organizations.php', $saCk);
+    t_assert(str_contains($saOrgs['body'], 'Butwal Mental Wellness Clinic') && str_contains($saOrgs['body'], 'Approve'), 'Super Admin Organizations tower displays Approve button for pending org');
+    http_req($base . '/admin/admin-organizations.php', $saCk, [
+        '_csrf_token' => get_csrf($saOrgs['body']),
+        'action'      => 'approve_org',
+        'org_id'      => (string)$newOrg['organization_id'],
+    ]);
+    $roDashOk = http_req($base . '/org/org-dashboard.php', $roCk);
+    t_assert($roDashOk['code'] === 200 && str_contains($roDashOk['body'], 'Butwal Mental Wellness Clinic'), 'Approved Org Admin immediately unlocks org-dashboard.php');
+
+    // Verify registration + approval emails logged for User AND Organization
+    $mailLog = (string)@file_get_contents(LOG_DIR . DIRECTORY_SEPARATOR . 'mail.log');
+    t_assert(str_contains($mailLog, 'TO=sita.pending@example.test') && str_contains($mailLog, 'Account Is Approved'), 'User registration & approval emails sent cleanly');
+    t_assert(str_contains($mailLog, 'TO=ramesh.org@example.test') && str_contains($mailLog, 'Partner Organization'), 'Organization registration & approval emails sent cleanly');
+
+    // Mobile Chat Page CSS/markup verification
+    t_assert(str_contains($uChatCheck['body'], 'cc-chat-page') && str_contains($uChatCheck['body'], 'cc-chat-composer'), 'User session-chat.php uses responsive cc-chat-page layout');
+    $uiV2Css = (string)file_get_contents(__DIR__ . '/../assets/css/careconnect-ui-v2.css');
+    t_assert(str_contains($uiV2Css, 'body.has-sidebar.cc-chat-page') && str_contains($uiV2Css, '100dvh'), 'Mobile chat full-screen responsive CSS present in careconnect-ui-v2.css');
 } finally {
     if (is_resource($proc)) {
         proc_terminate($proc);

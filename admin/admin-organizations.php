@@ -60,9 +60,39 @@ if (is_post()) {
                      VALUES (?, ?, ?, ?, ?, ?, 'org_admin', ?, 'active', 'verified', ?, ?)"
                 )->execute([$first, $last, $uname, $email, $phone !== '' ? $phone : null, password_hash($pw, PASSWORD_DEFAULT), $orgId, sql_now(), (int)$admin['id']]);
                 $newAdminId = (int)$pdo->lastInsertId();
+                cc_send_approval_email($email, $first . ' ' . $last, 'Organization Admin (' . $orgRow['name'] . ')');
                 log_audit((int)$admin['id'], 'create_org_admin', 'user', $newAdminId, "Assigned Org Admin ($email) to {$orgRow['name']}");
-                flash('success', "Org Admin $first $last assigned to {$orgRow['name']}!");
+                flash('success', "Org Admin $first $last assigned to {$orgRow['name']} (email sent)!");
             }
+        }
+        redirect('admin/admin-organizations.php');
+    }
+
+    if ($action === 'approve_org') {
+        $orgId = (int)($_POST['org_id'] ?? 0);
+        $chk = $pdo->prepare('SELECT * FROM organizations WHERE id = ? LIMIT 1');
+        $chk->execute([$orgId]);
+        $row = $chk->fetch();
+        if ($row) {
+            $pdo->prepare("UPDATE organizations SET status = 'active', updated_at = ? WHERE id = ?")->execute([sql_now(), $orgId]);
+            $oaStmt = $pdo->prepare("SELECT id, first_name, last_name, email FROM users WHERE organization_id = ? AND role = 'org_admin'");
+            $oaStmt->execute([$orgId]);
+            $orgAdminsToApprove = $oaStmt->fetchAll();
+
+            $pdo->prepare("UPDATE users SET status = 'active', verification_status = 'verified', verified_at = ?, verified_by = ?, updated_at = ? WHERE organization_id = ? AND role = 'org_admin'")
+                ->execute([sql_now(), (int)$admin['id'], sql_now(), $orgId]);
+
+            $emailed = [];
+            foreach ($orgAdminsToApprove as $oa) {
+                create_notification((int)$oa['id'], 'verification', 'Organization Approved!', "Your partner organization \"{$row['name']}\" has been approved by Super Admin. Your Organization Portal is now live.", 'org/org-dashboard.php');
+                cc_send_approval_email((string)$oa['email'], $oa['first_name'] . ' ' . $oa['last_name'], 'Partner Organization (' . $row['name'] . ')');
+                $emailed[strtolower((string)$oa['email'])] = true;
+            }
+            if (!empty($row['contact_email']) && empty($emailed[strtolower((string)$row['contact_email'])])) {
+                cc_send_approval_email((string)$row['contact_email'], (string)$row['name'], 'Partner Organization');
+            }
+            log_audit((int)$admin['id'], 'approve_organization', 'organization', $orgId, "Approved {$row['name']} ({$row['org_code']})");
+            flash('success', "Organization \"{$row['name']}\" approved & activated (approval email sent)!");
         }
         redirect('admin/admin-organizations.php');
     }
@@ -104,7 +134,7 @@ $accessLogs = $pdo->query(
      FROM audit_logs a
      LEFT JOIN users u ON u.id = a.actor_id
      LEFT JOIN organizations o ON o.id = u.organization_id
-     WHERE a.action IN ('org_add_doctor','org_grant_doctor_access','org_suspend_doctor','org_revoke_doctor','create_organization','create_org_admin','suspend_organization','activate_organization')
+     WHERE a.action IN ('org_add_doctor','org_grant_doctor_access','org_suspend_doctor','org_revoke_doctor','create_organization','approve_organization','create_org_admin','suspend_organization','activate_organization')
      ORDER BY a.id DESC LIMIT 20"
 )->fetchAll();
 
@@ -246,14 +276,23 @@ require __DIR__ . '/../includes/layouts/admin_header.php';
                                 <td style="padding:12px 10px;"><?= (int)$o['doctor_count'] ?></td>
                                 <td style="padding:12px 10px;"><span class="cc-badge cc-badge-<?= e($o['status']) ?>"><?= e(ucfirst($o['status'])) ?></span></td>
                                 <td style="padding:12px 10px;">
-                                    <form method="POST" style="display:inline;">
-                                        <?= csrf_field() ?>
-                                        <input type="hidden" name="action" value="toggle_org">
-                                        <input type="hidden" name="org_id" value="<?= (int)$o['id'] ?>">
-                                        <button type="submit" class="cc-btn cc-btn-<?= $o['status'] === 'active' ? 'warning' : 'success' ?> cc-btn-sm">
-                                            <?= $o['status'] === 'active' ? 'Suspend' : 'Activate' ?>
-                                        </button>
-                                    </form>
+                                    <?php if ($o['status'] === 'pending'): ?>
+                                        <form method="POST" style="display:inline;">
+                                            <?= csrf_field() ?>
+                                            <input type="hidden" name="action" value="approve_org">
+                                            <input type="hidden" name="org_id" value="<?= (int)$o['id'] ?>">
+                                            <button type="submit" class="cc-btn cc-btn-success cc-btn-sm"><i class="bi bi-check-circle"></i> Approve &amp; Activate</button>
+                                        </form>
+                                    <?php else: ?>
+                                        <form method="POST" style="display:inline;">
+                                            <?= csrf_field() ?>
+                                            <input type="hidden" name="action" value="toggle_org">
+                                            <input type="hidden" name="org_id" value="<?= (int)$o['id'] ?>">
+                                            <button type="submit" class="cc-btn cc-btn-<?= $o['status'] === 'active' ? 'warning' : 'success' ?> cc-btn-sm">
+                                                <?= $o['status'] === 'active' ? 'Suspend' : 'Activate' ?>
+                                            </button>
+                                        </form>
+                                    <?php endif; ?>
                                 </td>
                             </tr>
                         <?php endforeach; endif; ?>

@@ -4,6 +4,17 @@ All notable changes to **CareConnect: Anonymous Mental Health Support and Counse
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [6.3.0] — 2026-12-24
+### Added
+- **Dedicated Approval Waiting Gate (`public/pending-verification.php`):** Newly registered users, psychologists, and organization admins log in using the exact email and password they chose during signup, land on **"Waiting for Your Verification"** (showing live approval status, reviewer notes if rejected, optional ID/credential upload, `Check Approval Status`, Nepal Helpline `1166`, and Logout), and are strictly blocked from accessing their role dashboards until approved by a Super Admin (`is_account_approved()`, `login_destination_for_user()`, `redirect_by_role()`, `require_role()` in `includes/auth.php`).
+- **Partner Organization Self-Registration (`public/register.php` & `admin/admin-organizations.php`):** Added `Partner Organization` signup option (`org_name`, `org_type`, `org_location`) creating a `pending` organization (`database/careconnect.sql`, `database/schema_sqlite.sql`) plus a 1-click **`Approve & Activate`** action, Pending badge, and Pending Verification Queue card inside the Super Admin portal (`admin/admin-dashboard.php`, `includes/layouts/admin_header.php`).
+- **Automated Registration & Approval Email Alerts (`includes/mailer.php`, `.env.example`):** Added zero-dependency pure PHP authenticated SMTP TLS/SSL client (`cc_smtp_send()`) plus `cc_send_registration_email()` (sent immediately when a user/doctor/organization registers) and `cc_send_approval_email()` (sent immediately when Super Admin approves an account in `admin/admin-users.php`, `admin/admin-view-user.php`, `admin/admin-psychologists.php`, `admin/admin-view-psychologist.php`, and `admin/admin-organizations.php`), with dev `storage/logs/mail.log` fallback when `MAIL_ENABLED=false`.
+- **App-Grade Mobile Session Chat Layout (`assets/css/careconnect-ui-v2.css?v=6.4`, `dashboard/userdash/session-chat.php`, `psychologist/session-chat.php`):** Redesigned mobile (`<= 768px`) chat into a full-screen `100dvh` flex view (`body.cc-chat-page`) with compact `← Messages` action row, hidden sticky footer/bottom-nav overlap, cleanly wrapping anti-leak notice bar (`.cc-chat-safety-bar`), proper `[hidden] { display: none !important; }` visibility for `#ccWsError`, and constrained flex composer (`width: 0; min-width: 0`) so the `Send` button stays cleanly inside mobile viewports (`390×844` verified with zero horizontal overflow).
+
+### Fixed
+- **Super Admin Notification Routing Bug (`includes/notifications.php`):** Fixed `notify_admins()` querying only `role = 'admin'`; updated to `role IN ('admin', 'super_admin') AND status = 'active'` so Super Admins now receive instant in-app verification alerts whenever any User, Psychologist, or Partner Organization registers (including users without an uploaded ID document yet).
+- **Verified:** Syntax check (`105` PHP files — `0` errors), full automated test suites (`312 / 312` passing across `tests/run_tests.php`, `tests/test_v6_features.php`, `tests/test_v5_multitenant.php`, `tests/test_v4_features.php`, `tests/test_websocket.php`), and live mobile (`390×844`) browser QA screenshot verification on `session-chat.php`.
+
 ## [6.2.0] — 2026-12-24
 
 ### Added & Fixed
