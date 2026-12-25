@@ -34,13 +34,15 @@ if (is_post()) {
         }
         log_audit((int)$admin['id'], 'verify_psychologist', 'user', $pid, $psych['license_number']);
         cc_send_approval_email((string)$psych['email'], $psych['first_name'] . ' ' . $psych['last_name'], 'Psychologist', $note);
-        flash('success', 'Psychologist approved and verified (approval email sent)!');
+        flash('success', 'Psychologist approved and verified! ' . cc_mail_status_note());
     } elseif ($action === 'reject') {
+        $reason = $note !== '' ? $note : 'Credential document could not be verified.';
         $pdo->prepare("UPDATE users SET verification_status = 'rejected', status = 'pending', verification_note = ?, updated_at = ? WHERE id = ?")
-            ->execute([$note !== '' ? $note : 'Credential document could not be verified.', sql_now(), $pid]);
-        create_notification($pid, 'verification', 'Credential Verification Rejected', 'Please review: ' . ($note ?: 'Credential document could not be verified.'), 'psychologist/psychologist-profile.php');
+            ->execute([$reason, sql_now(), $pid]);
+        create_notification($pid, 'verification', 'Credential Verification Rejected', 'Please review: ' . $reason, 'psychologist/psychologist-profile.php');
+        cc_send_rejection_email((string)$psych['email'], $psych['first_name'] . ' ' . $psych['last_name'], 'Psychologist', $reason);
         log_audit((int)$admin['id'], 'reject_psychologist', 'user', $pid, $note);
-        flash('warning', 'Verification rejected.');
+        flash('warning', 'Verification rejected. ' . cc_mail_status_note());
     } elseif ($action === 'toggle_status') {
         $newStatus = $psych['status'] === 'suspended' ? 'active' : 'suspended';
         $pdo->prepare('UPDATE users SET status = ?, updated_at = ? WHERE id = ?')->execute([$newStatus, sql_now(), $pid]);

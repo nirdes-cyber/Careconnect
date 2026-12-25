@@ -347,6 +347,16 @@ function complete_login_session(array $user, string $auditDetail = 'Successful l
     log_audit((int)$user['id'], 'login', 'user', (int)$user['id'], $auditDetail);
 }
 
+function cc_is_gmail_address(string $email): bool
+{
+    $email = strtolower(trim($email));
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        return false;
+    }
+    $atPos = strrpos($email, '@');
+    return $atPos !== false && substr($email, $atPos + 1) === 'gmail.com';
+}
+
 function register_account(array $data, ?array $docFile = null): array
 {
     $firstName = trim($data['first_name'] ?? '');
@@ -380,6 +390,9 @@ function register_account(array $data, ?array $docFile = null): array
     }
     if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
         return ['ok' => false, 'error' => 'Please enter a valid email address.'];
+    }
+    if (!cc_is_gmail_address($email)) {
+        return ['ok' => false, 'error' => 'Only @gmail.com email addresses are allowed for registration (e.g. yourname@gmail.com).'];
     }
     if (($pwErr = validate_strong_password($password)) !== null) {
         return ['ok' => false, 'error' => $pwErr];

@@ -56,6 +56,10 @@ require __DIR__ . '/../includes/layouts/public_header.php';
 .input-group input:focus { outline: none; border-color: #4f46e5; box-shadow: 0 0 0 3px rgba(79,70,229,0.12); background: #fff; }
 .auth-btn { padding: 13px 18px; border-radius: 12px; border: none; background: linear-gradient(135deg, #4f46e5 0%, #4338ca 100%); color: #fff; font-weight: 700; font-size: 1rem; cursor: pointer; }
 .auth-btn:hover { opacity: 0.95; }
+.cc-google-btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; padding: 12px 16px; border-radius: 12px; border: 1.5px solid #cbd5e1; background: #fff; color: #1e293b; font-weight: 700; font-size: 0.95rem; text-decoration: none; cursor: pointer; transition: background 0.15s ease, border-color 0.15s ease; box-sizing: border-box; }
+.cc-google-btn:hover { background: #f8fafc; border-color: #94a3b8; }
+.cc-oauth-divider { display: flex; align-items: center; gap: 12px; margin: 16px 0; color: #94a3b8; font-size: 0.76rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.cc-oauth-divider::before, .cc-oauth-divider::after { content: ''; flex: 1; height: 1px; background: #e2e8f0; }
 .switch-text { text-align: center; color: #64748b; font-size: 0.92rem; }
 .switch-text a { color: #4f46e5; font-weight: 600; }
 @media (max-width: 900px) { .auth-card { grid-template-columns: 1fr; } .auth-visual { padding: 36px 28px; } .auth-form-panel { padding: 36px 28px; } }
@@ -77,9 +81,15 @@ require __DIR__ . '/../includes/layouts/public_header.php';
     <div class="auth-form-panel">
       <div class="auth-form-wrap">
         <h2>Login</h2>
-        <p class="auth-subtitle">Enter your email and password to access your portal.</p>
+        <p class="auth-subtitle">Enter your email and password or continue with your Google (@gmail.com) account.</p>
 
         <?= render_flashes() ?>
+
+        <a href="<?= e(url('public/google-auth.php?mode=login')) ?>" class="cc-google-btn">
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.3-1.5 3.9-5.5 3.9-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.9 1.5l2.6-2.5C16.8 3.5 14.6 2.5 12 2.5 6.8 2.5 2.5 6.8 2.5 12s4.3 9.5 9.5 9.5c5.5 0 9.1-3.8 9.1-9.2 0-.6-.1-1.1-.2-1.6H12z"/><path fill="#4285F4" d="M21.1 12.3c0-.6-.1-1.1-.2-1.6H12v3.9h5.5c-.3 1.2-1 2.2-2.1 2.9l3.2 2.5c1.9-1.7 2.5-4.3 2.5-7.7z"/><path fill="#FBBC05" d="M6 14.1c-.2-.6-.4-1.3-.4-2.1s.1-1.5.4-2.1L2.7 7.3C2.1 8.7 1.7 10.3 1.7 12s.4 3.3 1 4.7L6 14.1z"/><path fill="#34A853" d="M12 21.5c2.6 0 4.8-.9 6.4-2.4l-3.2-2.5c-.9.6-2 .9-3.2.9-2.5 0-4.6-1.7-5.4-4l-3.3 2.6c1.6 3.2 4.9 5.4 8.7 5.4z"/></svg>
+          <span>Continue with Google (@gmail.com)</span>
+        </a>
+        <div class="cc-oauth-divider"><span>or sign in with email</span></div>
 
         <form class="auth-form" method="POST" action="<?= e(url('public/login.php')) ?>">
           <?= csrf_field() ?>

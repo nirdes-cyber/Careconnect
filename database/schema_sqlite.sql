@@ -41,6 +41,8 @@ CREATE TABLE IF NOT EXISTS users (
   totp_enabled INTEGER NOT NULL DEFAULT 0,
   totp_recovery_hashes TEXT DEFAULT NULL,
   totp_enabled_at TEXT DEFAULT NULL,
+  google_id TEXT DEFAULT NULL UNIQUE,
+  auth_provider TEXT NOT NULL DEFAULT 'local',
   last_login_at TEXT DEFAULT NULL,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   updated_at TEXT NOT NULL DEFAULT (datetime('now')),

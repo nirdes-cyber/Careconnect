@@ -76,6 +76,11 @@ require __DIR__ . '/../includes/layouts/public_header.php';
 .input-group input, .input-group select { width: 100%; padding: 11px 13px; border-radius: 10px; border: 1px solid #cbd5e1; background: #f8fafc; font-size: 0.94rem; box-sizing: border-box; font-family: inherit; }
 .input-group input:focus, .input-group select:focus { outline: none; border-color: #4f46e5; box-shadow: 0 0 0 3px rgba(79,70,229,0.12); background: #fff; }
 .auth-btn { padding: 13px 18px; border-radius: 12px; border: none; background: linear-gradient(135deg, #4f46e5 0%, #4338ca 100%); color: #fff; font-weight: 700; font-size: 1rem; cursor: pointer; margin-top: 4px; }
+.cc-google-btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; padding: 12px 16px; border-radius: 12px; border: 1.5px solid #cbd5e1; background: #fff; color: #1e293b; font-weight: 700; font-size: 0.94rem; text-decoration: none; cursor: pointer; transition: background 0.15s ease, border-color 0.15s ease; box-sizing: border-box; }
+.cc-google-btn:hover { background: #f8fafc; border-color: #94a3b8; }
+.cc-oauth-divider { display: flex; align-items: center; gap: 12px; margin: 14px 0; color: #94a3b8; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.cc-oauth-divider::before, .cc-oauth-divider::after { content: ''; flex: 1; height: 1px; background: #e2e8f0; }
+.cc-gmail-note { font-size: 0.76rem; color: #4f46e5; font-weight: 600; margin-top: 2px; }
 .switch-text { text-align: center; color: #64748b; font-size: 0.9rem; }
 .switch-text a { color: #4f46e5; font-weight: 600; }
 @media (max-width: 900px) { .auth-card { grid-template-columns: 1fr; } .input-row { grid-template-columns: 1fr; } .auth-form-panel { padding: 32px 24px; } }
@@ -101,9 +106,15 @@ require __DIR__ . '/../includes/layouts/public_header.php';
     <div class="auth-form-panel">
       <div class="auth-form-wrap">
         <h2>Register</h2>
-        <p class="auth-subtitle">Join as a support seeker or apply as a licensed psychologist.</p>
+        <p class="auth-subtitle">Join as a support seeker, licensed psychologist, or partner organization using a verified <strong>@gmail.com</strong> account.</p>
 
         <?= render_flashes() ?>
+
+        <a href="<?= e(url('public/google-auth.php?mode=register&role=' . urlencode($old['role']))) ?>" id="googleRegisterBtn" class="cc-google-btn">
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.3-1.5 3.9-5.5 3.9-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.9 1.5l2.6-2.5C16.8 3.5 14.6 2.5 12 2.5 6.8 2.5 2.5 6.8 2.5 12s4.3 9.5 9.5 9.5c5.5 0 9.1-3.8 9.1-9.2 0-.6-.1-1.1-.2-1.6H12z"/><path fill="#4285F4" d="M21.1 12.3c0-.6-.1-1.1-.2-1.6H12v3.9h5.5c-.3 1.2-1 2.2-2.1 2.9l3.2 2.5c1.9-1.7 2.5-4.3 2.5-7.7z"/><path fill="#FBBC05" d="M6 14.1c-.2-.6-.4-1.3-.4-2.1s.1-1.5.4-2.1L2.7 7.3C2.1 8.7 1.7 10.3 1.7 12s.4 3.3 1 4.7L6 14.1z"/><path fill="#34A853" d="M12 21.5c2.6 0 4.8-.9 6.4-2.4l-3.2-2.5c-.9.6-2 .9-3.2.9-2.5 0-4.6-1.7-5.4-4l-3.3 2.6c1.6 3.2 4.9 5.4 8.7 5.4z"/></svg>
+          <span>Create Account with Google (@gmail.com)</span>
+        </a>
+        <div class="cc-oauth-divider"><span>or register with Gmail &amp; password</span></div>
 
         <form class="auth-form" method="POST" action="<?= e(url('public/register.php')) ?>" enctype="multipart/form-data">
           <?= csrf_field() ?>
@@ -122,8 +133,9 @@ require __DIR__ . '/../includes/layouts/public_header.php';
 
           <div class="input-row">
             <div class="input-group">
-              <label for="email">Email Address *</label>
-              <input id="email" name="email" type="email" placeholder="you@example.com" value="<?= e($old['email']) ?>" required />
+              <label for="email">Gmail Address * (@gmail.com only)</label>
+              <input id="email" name="email" type="email" placeholder="yourname@gmail.com" pattern="^[a-zA-Z0-9._%+\-]+@gmail\.com$" title="Please use a valid @gmail.com address" value="<?= e($old['email']) ?>" required />
+              <span class="cc-gmail-note"><i class="bi bi-envelope-check"></i> Only @gmail.com addresses accepted</span>
             </div>
             <div class="input-group">
               <label for="phone">Phone Number</label>
@@ -247,6 +259,8 @@ document.addEventListener('DOMContentLoaded', function () {
     const licInput = document.getElementById('license_number');
     const specInput = document.getElementById('specialization');
     const orgNameInput = document.getElementById('org_name');
+    const googleRegBtn = document.getElementById('googleRegisterBtn');
+    const googleBaseHref = googleRegBtn ? googleRegBtn.getAttribute('href').split('?')[0] : '';
 
     function syncRole() {
         const val = roleSelect.value;
@@ -260,6 +274,9 @@ document.addEventListener('DOMContentLoaded', function () {
         licInput.required = isPsych;
         specInput.required = isPsych;
         orgNameInput.required = isOrg;
+        if (googleRegBtn && googleBaseHref) {
+            googleRegBtn.setAttribute('href', googleBaseHref + '?mode=register&role=' + encodeURIComponent(val));
+        }
     }
     roleSelect.addEventListener('change', syncRole);
     syncRole();

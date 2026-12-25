@@ -463,29 +463,32 @@ try {
     echo "\n=== 7. v6.3: Approval Gate, Registration/Approval Emails, Org Signup & Mobile Chat ===\n";
     @unlink(LOG_DIR . DIRECTORY_SEPARATOR . 'mail.log');
 
-    // Register a new user WITHOUT optional ID doc -> still notifies Admin, sends email & enforces waiting screen
+    // Register a new @gmail.com user WITHOUT optional ID doc -> still notifies Admin, sends email & enforces waiting screen
     $newU = register_account([
         'first_name'       => 'Sita',
         'last_name'        => 'Karki',
-        'email'            => 'sita.pending@example.test',
+        'email'            => 'sita.pending@gmail.com',
         'password'         => 'SitaPass99',
         'confirm_password' => 'SitaPass99',
         'role'             => 'user',
     ]);
-    t_assert($newU['ok'] === true, 'New user registers with chosen email & password');
-    $sitaAdminNotif = (int)db()->query("SELECT COUNT(*) FROM notifications WHERE title LIKE '%Member Pending Approval%' AND message LIKE '%sita.pending@example.test%'")->fetchColumn();
+    t_assert($newU['ok'] === true, 'New user registers with chosen @gmail.com & password');
+    $sitaAdminNotif = (int)db()->query("SELECT COUNT(*) FROM notifications WHERE title LIKE '%Member Pending Approval%' AND message LIKE '%sita.pending@gmail.com%'")->fetchColumn();
     t_assert($sitaAdminNotif >= 1, 'Super Admin notified immediately of new user awaiting approval');
 
     // Login as new unverified user -> lands on pending-verification.php
     $sitaCk = $cookieDir . '/sita.txt';
     $sl1 = http_req($base . '/public/login.php', $sitaCk);
-    $sl2 = http_req($base . '/public/login.php', $sitaCk, ['_csrf_token' => get_csrf($sl1['body']), 'email' => 'sita.pending@example.test', 'password' => 'SitaPass99']);
+    $sl2 = http_req($base . '/public/login.php', $sitaCk, ['_csrf_token' => get_csrf($sl1['body']), 'email' => 'sita.pending@gmail.com', 'password' => 'SitaPass99']);
     t_assert($sl2['code'] === 302 && str_contains($sl2['location'], 'pending-verification.php'), 'Unapproved user login redirects to Waiting for Verification');
     $sWaitPage = http_req($base . '/public/pending-verification.php', $sitaCk);
     t_assert($sWaitPage['code'] === 200 && str_contains($sWaitPage['body'], 'Waiting for Admin Approval'), 'pending-verification.php displays clear waiting message');
 
-    // Super Admin approves user -> sends approval email -> user now enters dashboard!
+    // Verify admin-users.php surfaces pending account prominently first
     $saUsers = http_req($base . '/admin/admin-users.php', $saCk);
+    t_assert(str_contains($saUsers['body'], 'sita.pending@gmail.com') && str_contains($saUsers['body'], 'Pending Approval'), 'Admin Users page lists newly registered pending user immediately');
+
+    // Super Admin approves user -> sends approval email -> user now enters dashboard!
     http_req($base . '/admin/admin-users.php', $saCk, [
         '_csrf_token' => get_csrf($saUsers['body']),
         'action'      => 'verify',
@@ -498,7 +501,7 @@ try {
     $newOrg = register_account([
         'first_name'       => 'Ramesh',
         'last_name'        => 'Ghimire',
-        'email'            => 'ramesh.org@example.test',
+        'email'            => 'ramesh.org@gmail.com',
         'password'         => 'OrgPass99',
         'confirm_password' => 'OrgPass99',
         'role'             => 'organization',
@@ -509,7 +512,7 @@ try {
     t_assert($newOrg['ok'] === true && !empty($newOrg['organization_id']), 'Partner Organization registers cleanly in pending status');
     $roCk = $cookieDir . '/rorg.txt';
     $ro1 = http_req($base . '/public/login.php', $roCk);
-    $ro2 = http_req($base . '/public/login.php', $roCk, ['_csrf_token' => get_csrf($ro1['body']), 'email' => 'ramesh.org@example.test', 'password' => 'OrgPass99']);
+    $ro2 = http_req($base . '/public/login.php', $roCk, ['_csrf_token' => get_csrf($ro1['body']), 'email' => 'ramesh.org@gmail.com', 'password' => 'OrgPass99']);
     t_assert($ro2['code'] === 302 && str_contains($ro2['location'], 'pending-verification.php'), 'Pending Organization Admin sees Waiting for Verification');
 
     $saOrgs = http_req($base . '/admin/admin-organizations.php', $saCk);
@@ -524,13 +527,82 @@ try {
 
     // Verify registration + approval emails logged for User AND Organization
     $mailLog = (string)@file_get_contents(LOG_DIR . DIRECTORY_SEPARATOR . 'mail.log');
-    t_assert(str_contains($mailLog, 'TO=sita.pending@example.test') && str_contains($mailLog, 'Account Is Approved'), 'User registration & approval emails sent cleanly');
-    t_assert(str_contains($mailLog, 'TO=ramesh.org@example.test') && str_contains($mailLog, 'Partner Organization'), 'Organization registration & approval emails sent cleanly');
+    t_assert(str_contains($mailLog, 'TO=sita.pending@gmail.com') && str_contains($mailLog, 'Is Verified!'), 'User registration & approval emails sent cleanly');
+    t_assert(str_contains($mailLog, 'TO=ramesh.org@gmail.com') && str_contains($mailLog, 'Partner Organization'), 'Organization registration & approval emails sent cleanly');
 
     // Mobile Chat Page CSS/markup verification
     t_assert(str_contains($uChatCheck['body'], 'cc-chat-page') && str_contains($uChatCheck['body'], 'cc-chat-composer'), 'User session-chat.php uses responsive cc-chat-page layout');
     $uiV2Css = (string)file_get_contents(__DIR__ . '/../assets/css/careconnect-ui-v2.css');
     t_assert(str_contains($uiV2Css, 'body.has-sidebar.cc-chat-page') && str_contains($uiV2Css, '100dvh'), 'Mobile chat full-screen responsive CSS present in careconnect-ui-v2.css');
+
+    echo "\n=== 8. v6.4: Strict @gmail.com Policy, Google OAuth Creation & Quick-Approve ===\n";
+    // Reject non-Gmail email on signup & Google profile check
+    $badReg = register_account([
+        'first_name' => 'Bad', 'last_name' => 'Domain', 'email' => 'bad.domain@outlook.com',
+        'password' => 'StrongPass99', 'confirm_password' => 'StrongPass99', 'role' => 'user',
+    ]);
+    t_assert($badReg['ok'] === false && str_contains($badReg['error'], '@gmail.com'), 'Registration rejects @outlook.com (strict @gmail.com only)');
+
+    $badGoogle = cc_google_process_profile([
+        'sub' => 'goog-sub-non-gmail', 'email' => 'staff@company.org', 'email_verified' => true,
+        'given_name' => 'Staff', 'family_name' => 'User',
+    ], 'register', 'user');
+    t_assert($badGoogle['ok'] === false && str_contains($badGoogle['error'], '@gmail.com'), 'Google OAuth strictly rejects non-@gmail.com accounts');
+
+    $unverifiedGoogle = cc_google_process_profile([
+        'sub' => 'goog-sub-unverified', 'email' => 'unverified.user@gmail.com', 'email_verified' => false,
+        'given_name' => 'Unv', 'family_name' => 'User',
+    ], 'register', 'user');
+    t_assert($unverifiedGoogle['ok'] === false, 'Google OAuth rejects unverified email claim');
+
+    // Create new User via Google OAuth -> pending approval + Super Admin notified + email sent
+    $gUser = cc_google_process_profile([
+        'sub' => 'goog-sub-member-101', 'email' => 'aarav.google@gmail.com', 'email_verified' => true,
+        'given_name' => 'Aarav', 'family_name' => 'Adhikari',
+    ], 'register', 'user');
+    t_assert($gUser['ok'] === true && !empty($gUser['is_new']) && $gUser['redirect'] === 'public/pending-verification.php', 'Create Account with Google registers new User into pending-verification.php');
+    $gNotif = (int)db()->query("SELECT COUNT(*) FROM notifications WHERE message LIKE '%aarav.google@gmail.com%' AND message LIKE '%Google%'")->fetchColumn();
+    t_assert($gNotif >= 1, 'Super Admin immediately notified of new Google user awaiting approval');
+
+    // Create Psychologist via Google OAuth -> prompts role details if incomplete, creates once completed
+    $gPsychPrompt = cc_google_process_profile([
+        'sub' => 'goog-sub-psych-202', 'email' => 'dr.bikash@gmail.com', 'email_verified' => true,
+        'given_name' => 'Dr. Bikash', 'family_name' => 'Thapa',
+    ], 'register', 'psychologist');
+    t_assert($gPsychPrompt['ok'] === true && !empty($gPsychPrompt['needs_completion']), 'Google Psychologist signup prompts for NMC License & Specialization');
+
+    $gPsychDone = cc_google_process_profile([
+        'sub' => 'goog-sub-psych-202', 'email' => 'dr.bikash@gmail.com', 'email_verified' => true,
+        'given_name' => 'Dr. Bikash', 'family_name' => 'Thapa',
+    ], 'register', 'psychologist', ['license_number' => 'NMC-GOOG-777', 'specialization' => 'Youth Counseling']);
+    t_assert($gPsychDone['ok'] === true && !empty($gPsychDone['is_new']) && $gPsychDone['redirect'] === 'public/pending-verification.php', 'Completed Google Psychologist created as pending approval');
+
+    // Dashboard shows Google pending accounts + 1-click quick_approve unlocks Google login
+    $saDash = http_req($base . '/admin/admin-dashboard.php', $saCk);
+    t_assert(str_contains($saDash['body'], 'aarav.google@gmail.com') && str_contains($saDash['body'], 'Approve'), 'Admin Dashboard Pending Queue displays Google signup with 1-click Approve');
+    http_req($base . '/admin/admin-dashboard.php', $saCk, [
+        '_csrf_token' => get_csrf($saDash['body']),
+        'action'      => 'quick_approve',
+        'target_id'   => (string)$gUser['user']['id'],
+    ]);
+    $gRelogin = cc_google_process_profile([
+        'sub' => 'goog-sub-member-101', 'email' => 'aarav.google@gmail.com', 'email_verified' => true,
+        'given_name' => 'Aarav', 'family_name' => 'Adhikari',
+    ], 'login', 'user');
+    t_assert($gRelogin['ok'] === true && empty($gRelogin['is_new']) && $gRelogin['redirect'] === 'dashboard/userdash/user-dashboard.php', 'Approved Google User signs in straight to user-dashboard.php');
+
+    $mailLog2 = (string)@file_get_contents(LOG_DIR . DIRECTORY_SEPARATOR . 'mail.log');
+    t_assert(str_contains($mailLog2, 'TO=aarav.google@gmail.com') && str_contains($mailLog2, 'Is Verified!'), 'Google user received registration and approval verification emails');
+
+    // HTTP checks for Google OAuth routes + Login/Register buttons
+    $googGuestCk = $cookieDir . '/goog_guest.txt';
+    $loginHtml = http_req($base . '/public/login.php', $googGuestCk)['body'];
+    $regHtml = http_req($base . '/public/register.php', $googGuestCk)['body'];
+    t_assert(str_contains($loginHtml, 'Continue with Google') && str_contains($regHtml, 'Create Account with Google') && str_contains($regHtml, '@gmail.com only'), 'Login & Register pages render Google Sign-In buttons and @gmail.com policy');
+    $gAuthRedirect = http_req($base . '/public/google-auth.php?mode=login', $googGuestCk);
+    t_assert($gAuthRedirect['code'] === 302, 'google-auth.php handles unconfigured/configured redirect safely without 500');
+    $gCbBadState = http_req($base . '/public/google-callback.php?code=abc&state=invalid', $googGuestCk);
+    t_assert($gCbBadState['code'] === 302 && str_contains($gCbBadState['location'], 'login.php'), 'google-callback.php blocks forged OAuth state CSRF');
 } finally {
     if (is_resource($proc)) {
         proc_terminate($proc);

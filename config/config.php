@@ -152,6 +152,11 @@ define('WS_ALLOWED_ORIGINS', array_values(array_filter(array_map('trim', explode
 // Load Balancer / Health Check
 define('HEALTH_CHECK_TOKEN', cc_env('HEALTH_CHECK_TOKEN', ''));
 
+// Google OAuth 2.0 (Sign in / Create Account with Google)
+define('GOOGLE_CLIENT_ID', trim(cc_env('GOOGLE_CLIENT_ID', '')));
+define('GOOGLE_CLIENT_SECRET', trim(cc_env('GOOGLE_CLIENT_SECRET', '')));
+define('GOOGLE_REDIRECT_URI', trim(cc_env('GOOGLE_REDIRECT_URI', '')));
+
 // Timezone (Nepal Standard Time)
 date_default_timezone_set(cc_env('APP_TIMEZONE', 'Asia/Kathmandu'));
 

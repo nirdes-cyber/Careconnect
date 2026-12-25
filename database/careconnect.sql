@@ -56,6 +56,8 @@ CREATE TABLE IF NOT EXISTS `users` (
   `totp_enabled` TINYINT(1) NOT NULL DEFAULT 0,
   `totp_recovery_hashes` TEXT DEFAULT NULL,
   `totp_enabled_at` DATETIME DEFAULT NULL,
+  `google_id` VARCHAR(64) DEFAULT NULL,
+  `auth_provider` VARCHAR(20) NOT NULL DEFAULT 'local',
   `last_login_at` DATETIME DEFAULT NULL,
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -65,6 +67,7 @@ CREATE TABLE IF NOT EXISTS `users` (
   UNIQUE KEY `uq_users_phone` (`phone`),
   UNIQUE KEY `uq_users_id_number` (`id_number`),
   UNIQUE KEY `uq_users_license_number` (`license_number`),
+  UNIQUE KEY `uq_users_google_id` (`google_id`),
   KEY `idx_users_role_status` (`role`, `status`),
   KEY `idx_users_verification` (`verification_status`),
   CONSTRAINT `fk_users_verified_by` FOREIGN KEY (`verified_by`) REFERENCES `users` (`id`) ON DELETE SET NULL

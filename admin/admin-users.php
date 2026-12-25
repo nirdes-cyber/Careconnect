@@ -22,7 +22,7 @@ if (is_post()) {
         create_notification($targetId, 'verification', 'Identity Verified!', 'Your identity has been verified by the administrator. Thank you for helping keep CareConnect safe.', 'dashboard/userdash/user-dashboard.php');
         cc_send_approval_email((string)$target['email'], $target['first_name'] . ' ' . $target['last_name'], 'Member');
         log_audit((int)$admin['id'], 'verify_user', 'user', $targetId, 'Verified ' . $target['email']);
-        flash('success', $target['first_name'] . ' has been verified and an approval email was sent.');
+        flash('success', $target['first_name'] . ' has been verified! ' . cc_mail_status_note());
     } elseif ($action === 'suspend') {
         $pdo->prepare("UPDATE users SET status = 'suspended', updated_at = ? WHERE id = ?")->execute([sql_now(), $targetId]);
         log_audit((int)$admin['id'], 'suspend_user', 'user', $targetId, 'Suspended ' . $target['email']);
@@ -65,7 +65,7 @@ $cntStmt->execute($params);
 $pgMeta = paginate_meta((int)$cntStmt->fetchColumn(), 10);
 
 $sql = "SELECT u.*, (SELECT COUNT(*) FROM posts p WHERE p.user_id = u.id) AS post_count
-        FROM users u" . $whereSql . ' ORDER BY u.created_at DESC, u.id DESC LIMIT ' . (int)$pgMeta['per_page'] . ' OFFSET ' . (int)$pgMeta['offset'];
+        FROM users u" . $whereSql . " ORDER BY CASE u.verification_status WHEN 'pending' THEN 0 WHEN 'rejected' THEN 1 ELSE 2 END, u.created_at DESC, u.id DESC LIMIT " . (int)$pgMeta['per_page'] . ' OFFSET ' . (int)$pgMeta['offset'];
 $stmt = $pdo->prepare($sql);
 $stmt->execute($params);
 $users = $stmt->fetchAll();
@@ -88,9 +88,16 @@ require __DIR__ . '/../includes/layouts/admin_header.php';
             <div class="page-header-stats">
                 <span class="stat-badge total"><i class="bi bi-people"></i> <?= $totalCount ?> Total</span>
                 <span class="stat-badge active"><i class="bi bi-check-circle"></i> <?= $activeCount ?> Active</span>
-                <span class="stat-badge pending"><i class="bi bi-clock"></i> <?= $pendingVerifCount ?> Pending ID</span>
+                <span class="stat-badge pending"><i class="bi bi-clock"></i> <?= $pendingVerifCount ?> Pending Approval</span>
             </div>
         </div>
+
+        <?php if ($pendingVerifCount > 0 && $verifFilter !== 'pending'): ?>
+        <div class="cc-alert cc-alert-warning" style="margin-bottom:16px;justify-content:space-between;flex-wrap:wrap;" role="alert">
+            <span><i class="bi bi-person-exclamation"></i> <strong><?= $pendingVerifCount ?> new user account<?= $pendingVerifCount === 1 ? '' : 's' ?></strong> waiting for your approval (shown first below).</span>
+            <a href="<?= e(url('admin/admin-users.php?verification=pending')) ?>" class="cc-btn cc-btn-primary cc-btn-sm">Filter Pending Only</a>
+        </div>
+        <?php endif; ?>
 
         <form method="GET" class="search-filter-bar">
             <div class="search-box">

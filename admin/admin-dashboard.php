@@ -3,6 +3,46 @@ require_once __DIR__ . '/../includes/bootstrap.php';
 $user = require_role('admin');
 $pdo = db();
 
+if (is_post()) {
+    require_csrf();
+    $action = (string)($_POST['action'] ?? '');
+    if ($action === 'quick_approve') {
+        $targetId = (int)($_POST['target_id'] ?? 0);
+        $chk = $pdo->prepare("SELECT * FROM users WHERE id = ? AND role IN ('user','psychologist','org_admin') LIMIT 1");
+        $chk->execute([$targetId]);
+        $t = $chk->fetch();
+        if ($t) {
+            $wasVerified = ($t['verification_status'] === 'verified');
+            $pdo->prepare("UPDATE users SET verification_status = 'verified', status = 'active', verified_at = ?, verified_by = ?, updated_at = ? WHERE id = ?")
+                ->execute([sql_now(), (int)$user['id'], sql_now(), $targetId]);
+            $fullName = trim($t['first_name'] . ' ' . $t['last_name']);
+            if ($t['role'] === 'psychologist') {
+                create_notification($targetId, 'verification', 'Credentials Verified!', 'Your psychologist account is approved! You can now respond to anonymous posts and accept appointments.', 'psychologist/psychologist-posts.php');
+                if (!$wasVerified) {
+                    $specText = trim((string)($t['specialization'] ?? '')) ?: 'Mental Health Support';
+                    notify_active_users('system', 'New Verified Doctor Available!', $fullName . ' (' . $specText . ') has been verified by Admin and is now available for anonymous counseling sessions.', 'dashboard/userdash/appointments.php');
+                }
+                cc_send_approval_email((string)$t['email'], $fullName, 'Psychologist');
+                log_audit((int)$user['id'], 'verify_psychologist', 'user', $targetId, 'Quick approved ' . $t['email']);
+            } elseif ($t['role'] === 'org_admin') {
+                $orgId = (int)($t['organization_id'] ?? 0);
+                if ($orgId > 0) {
+                    $pdo->prepare("UPDATE organizations SET status = 'active', updated_at = ? WHERE id = ?")->execute([sql_now(), $orgId]);
+                    log_audit((int)$user['id'], 'approve_organization', 'organization', $orgId, 'Quick approved organization via dashboard');
+                }
+                create_notification($targetId, 'verification', 'Organization Approved!', 'Your partner organization has been approved by Super Admin. Your Organization Portal is now live.', 'org/org-dashboard.php');
+                cc_send_approval_email((string)$t['email'], $fullName, 'Partner Organization');
+            } else {
+                create_notification($targetId, 'verification', 'Identity Verified!', 'Your account has been approved by Super Admin. You now have full CareConnect access.', 'dashboard/userdash/user-dashboard.php');
+                cc_send_approval_email((string)$t['email'], $fullName, 'Member');
+                log_audit((int)$user['id'], 'verify_user', 'user', $targetId, 'Quick approved ' . $t['email']);
+            }
+            flash('success', $fullName . ' approved! ' . cc_mail_status_note());
+        }
+        redirect('admin/admin-dashboard.php');
+    }
+}
+
 $totalUsers = (int)$pdo->query("SELECT COUNT(*) FROM users WHERE role = 'user'")->fetchColumn();
 $totalPsychs = (int)$pdo->query("SELECT COUNT(*) FROM users WHERE role = 'psychologist'")->fetchColumn();
 $verifiedUsers = (int)$pdo->query("SELECT COUNT(*) FROM users WHERE role = 'user' AND verification_status = 'verified'")->fetchColumn();
@@ -23,11 +63,11 @@ $psychVerifPct = $totalPsychs > 0 ? (int)round(($verifiedPsychs / $totalPsychs) 
 $resolvedPct = $totalReports > 0 ? (int)round((($totalReports - $openReports) / $totalReports) * 100) : 0;
 
 $pendingQueue = $pdo->query(
-    "SELECT u.id, u.first_name, u.last_name, u.email, u.role, u.id_type, u.license_number, u.specialization, u.created_at, o.name AS org_name
+    "SELECT u.id, u.first_name, u.last_name, u.email, u.role, u.id_type, u.license_number, u.specialization, u.auth_provider, u.created_at, o.name AS org_name
      FROM users u
      LEFT JOIN organizations o ON o.id = u.organization_id
      WHERE u.verification_status = 'pending' AND u.role IN ('user','psychologist','org_admin')
-     ORDER BY u.created_at DESC LIMIT 8"
+     ORDER BY u.created_at DESC, u.id DESC LIMIT 15"
 )->fetchAll();
 
 $recentAudit = $pdo->query(
@@ -70,6 +110,13 @@ require __DIR__ . '/../includes/layouts/admin_header.php';
             <a href="<?= e(url('admin/admin-settings.php#messages')) ?>" class="cc-quick-pill"><i class="bi bi-envelope"></i> Inbox (<?= $unreadMsgs ?>)</a>
             <span class="cc-quick-pill cc-quick-pill-static"><i class="bi bi-broadcast"></i> WS <?= WS_ENABLED ? 'Configured' : 'Disabled' ?></span>
         </div>
+
+        <?php if (defined('IS_VERCEL') && IS_VERCEL && DB_DRIVER === 'sqlite'): ?>
+        <div class="cc-alert cc-alert-warning" style="margin-bottom:16px;" role="alert">
+            <i class="bi bi-database-exclamation"></i>
+            <span><strong>Vercel Temporary SQLite Mode Active:</strong> Serverless containers use isolated <code>/tmp</code> storage, so accounts registered on one container may not appear across restarts until you connect a permanent Cloud MySQL database (TiDB Cloud) in Vercel Environment Variables.</span>
+        </div>
+        <?php endif; ?>
 
         <?php if ($watchlistPreview): ?>
         <!-- Supportive Wellness Watchlist Alert Card -->
@@ -187,14 +234,22 @@ require __DIR__ . '/../includes/layouts/admin_header.php';
                                     <?php endif; ?>
                                 </div>
                             </div>
-                            <?php $revHref = match ($q['role']) {
-                                'psychologist' => 'admin/admin-view-psychologist.php?id=' . (int)$q['id'],
-                                'org_admin'    => 'admin/admin-organizations.php',
-                                default        => 'admin/admin-view-user.php?id=' . (int)$q['id'],
-                            }; ?>
-                            <a href="<?= e(url($revHref)) ?>" class="cc-btn cc-btn-primary cc-btn-sm">
-                                Review <i class="bi bi-arrow-right"></i>
-                            </a>
+                            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                                <form method="POST" class="cc-inline-form">
+                                    <?= csrf_field() ?>
+                                    <input type="hidden" name="action" value="quick_approve">
+                                    <input type="hidden" name="target_id" value="<?= (int)$q['id'] ?>">
+                                    <button type="submit" class="cc-btn cc-btn-success cc-btn-sm"><i class="bi bi-check-circle"></i> Approve</button>
+                                </form>
+                                <?php $revHref = match ($q['role']) {
+                                    'psychologist' => 'admin/admin-view-psychologist.php?id=' . (int)$q['id'],
+                                    'org_admin'    => 'admin/admin-organizations.php',
+                                    default        => 'admin/admin-view-user.php?id=' . (int)$q['id'],
+                                }; ?>
+                                <a href="<?= e(url($revHref)) ?>" class="cc-btn cc-btn-primary cc-btn-sm">
+                                    Review <i class="bi bi-arrow-right"></i>
+                                </a>
+                            </div>
                         </div>
                     </div>
                 <?php endforeach; endif; ?>

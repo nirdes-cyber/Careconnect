@@ -128,6 +128,7 @@ require_once __DIR__ . '/mailer.php';
 require_once __DIR__ . '/uploads.php';
 require_once __DIR__ . '/notifications.php';
 require_once __DIR__ . '/auth.php';
+require_once __DIR__ . '/google_auth.php';
 
 // On Vercel ephemeral-disk mode (no external MySQL session store yet),
 // restore session cleanly from HMAC-SHA256 signed HttpOnly cc_auth cookie.

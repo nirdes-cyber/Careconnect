@@ -4,6 +4,18 @@ All notable changes to **CareConnect: Anonymous Mental Health Support and Counse
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [6.4.0] — 2026-12-25
+### Added
+- **Create Account / Continue with Google OAuth 2.0 (`includes/google_auth.php`, `public/google-auth.php`, `public/google-callback.php`, `public/google-complete.php`):** Zero-dependency Google OAuth 2.0 flow with CSPRNG CSRF `state`, verified-email checks, `google_id` & `auth_provider` schema columns (`database/careconnect.sql`, `database/schema_sqlite.sql`, idempotent `cc_ensure_google_schema()`), 2FA support, and role-completion step (`Psychologist` NMC license/specialization & `Partner Organization` onboarding). Newly registered Google accounts notify Super Admin immediately, receive a registration confirmation email, and stay on `public/pending-verification.php` until approved.
+- **Google Sign-In Buttons (`public/login.php`, `public/register.php`):** Added `Continue with Google (@gmail.com)` and dynamic role-aware `Create Account with Google (@gmail.com)` buttons alongside `.env.example` & `config/config.php` (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`).
+- **Strict `@gmail.com` Policy (`cc_is_gmail_address()` in `includes/auth.php`):** Strictly rejects non-`@gmail.com` email addresses across both public registration and Google OAuth, while preserving login compatibility for existing seeded/organization accounts.
+- **Admin Dashboard 1-Click Quick-Approve & Email/OAuth Diagnostics (`admin/admin-dashboard.php`, `admin/admin-settings.php`):** Added `quick_approve` buttons right inside the Admin Dashboard Pending Queue (up to 15 pending accounts), a **Vercel Ephemeral SQLite Warning Banner** when Cloud MySQL (`DB_HOST`) isn't connected yet, and live **Email Dispatch (SMTP) + Google OAuth Status + Send Test Email** panel in Admin Settings.
+- **Multipart HTML + Plain-Text Approval & Rejection Emails (`includes/mailer.php`):** Upgraded `cc_smtp_send()` with `AUTH PLAIN` fallback, clean branded HTML + plain-text `multipart/alternative` emails, `cc_send_rejection_email()`, and `cc_mail_status_note()` feedback on every Admin verification/approval flash message.
+
+### Fixed
+- **Admin Approval Queue Ordering (`admin/admin-users.php`, `admin/admin-psychologists.php`, `admin/admin-organizations.php`):** Floated all `pending` users, psychologists, and partner organizations strictly to the top of every list (`Pending Approval` spotlight banners + filter links) so new registrations never get buried under verified accounts.
+- **Verified:** Syntax check (`109` PHP files — `0` errors) and full automated test suites (`327 / 327` passing across `tests/test_v6_features.php`, `tests/run_tests.php`, `tests/test_v5_multitenant.php`, `tests/test_v4_features.php`, and `tests/test_websocket.php`).
+
 ## [6.3.0] — 2026-12-24
 ### Added
 - **Dedicated Approval Waiting Gate (`public/pending-verification.php`):** Newly registered users, psychologists, and organization admins log in using the exact email and password they chose during signup, land on **"Waiting for Your Verification"** (showing live approval status, reviewer notes if rejected, optional ID/credential upload, `Check Approval Status`, Nepal Helpline `1166`, and Logout), and are strictly blocked from accessing their role dashboards until approved by a Super Admin (`is_account_approved()`, `login_destination_for_user()`, `redirect_by_role()`, `require_role()` in `includes/auth.php`).

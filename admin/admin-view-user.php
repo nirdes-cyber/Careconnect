@@ -23,13 +23,15 @@ if (is_post()) {
         create_notification($uid, 'verification', 'Identity Verified!', 'Your account identity verification has been approved by Admin.', 'dashboard/userdash/user-dashboard.php');
         cc_send_approval_email((string)$target['email'], $target['first_name'] . ' ' . $target['last_name'], 'Member', $note);
         log_audit((int)$admin['id'], 'verify_user', 'user', $uid, 'Approved ID verification');
-        flash('success', 'User verified successfully and approval email sent.');
+        flash('success', 'User verified successfully! ' . cc_mail_status_note());
     } elseif ($action === 'reject') {
+        $reason = $note !== '' ? $note : 'Document unclear or invalid.';
         $pdo->prepare("UPDATE users SET verification_status = 'rejected', verification_note = ?, updated_at = ? WHERE id = ?")
-            ->execute([$note !== '' ? $note : 'Document unclear or invalid.', sql_now(), $uid]);
-        create_notification($uid, 'verification', 'Verification Needs Attention', 'Your ID verification was rejected: ' . ($note ?: 'Document unclear or invalid.'), 'dashboard/userdash/profile.php');
+            ->execute([$reason, sql_now(), $uid]);
+        create_notification($uid, 'verification', 'Verification Needs Attention', 'Your ID verification was rejected: ' . $reason, 'dashboard/userdash/profile.php');
+        cc_send_rejection_email((string)$target['email'], $target['first_name'] . ' ' . $target['last_name'], 'Member', $reason);
         log_audit((int)$admin['id'], 'reject_user_verification', 'user', $uid, $note);
-        flash('warning', 'Verification rejected and user notified.');
+        flash('warning', 'Verification rejected and user notified. ' . cc_mail_status_note());
     } elseif ($action === 'toggle_status') {
         $newStatus = $target['status'] === 'suspended' ? 'active' : 'suspended';
         $pdo->prepare('UPDATE users SET status = ?, updated_at = ? WHERE id = ?')->execute([$newStatus, sql_now(), $uid]);

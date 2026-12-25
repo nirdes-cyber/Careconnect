@@ -51,6 +51,20 @@ APP_KEY=<64-hex random string>
 TOTP_ENC_KEY=<64-hex random string>
 WS_ENABLED=false
 VERCEL_DEMO_SEED=false
+
+# Live Gmail Approval Emails (use a 16-char Google App Password, NOT normal Gmail password)
+MAIL_ENABLED=true
+MAIL_FROM=<your-gmail>@gmail.com
+MAIL_HOST=smtp.gmail.com
+MAIL_PORT=587
+MAIL_ENCRYPTION=tls
+MAIL_USER=<your-gmail>@gmail.com
+MAIL_PASS=<16-char-google-app-password>
+
+# Google Sign-In ("Continue / Create Account with Google" - @gmail.com only)
+GOOGLE_CLIENT_ID=<your-google-oauth-client-id>
+GOOGLE_CLIENT_SECRET=<your-google-oauth-client-secret>
+GOOGLE_REDIRECT_URI=https://<your-vercel-domain>/public/google-callback.php
 ```
 
 Generate fresh random keys locally:

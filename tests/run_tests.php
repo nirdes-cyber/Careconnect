@@ -75,10 +75,20 @@ assert_true((int)$pdo->query('SELECT COUNT(*) FROM users')->fetchColumn() === 7,
 assert_true((int)$pdo->query('SELECT COUNT(*) FROM posts')->fetchColumn() === 3, '3 seeded posts exist');
 
 echo "\n=== 2. Auth & Unique Identity Verification ===\n";
+$nonGmail = register_account([
+    'first_name'       => 'Yahoo',
+    'last_name'        => 'Tester',
+    'email'            => 'blocked.user@yahoo.com',
+    'password'         => 'SecurePass99',
+    'confirm_password' => 'SecurePass99',
+    'role'             => 'user',
+]);
+assert_true($nonGmail['ok'] === false && str_contains($nonGmail['error'], '@gmail.com'), 'Reject non-Gmail registration (@yahoo.com blocked)');
+
 $regUser = register_account([
     'first_name'       => 'SecretPerson',
     'last_name'        => 'HiddenLast',
-    'email'            => 'secret.person@example.test',
+    'email'            => 'secret.person@gmail.com',
     'phone'            => '+977-9801112233',
     'id_type'          => 'Citizenship Card',
     'id_number'        => 'CIT-99887766',
@@ -86,34 +96,34 @@ $regUser = register_account([
     'confirm_password' => 'SecurePass99',
     'role'             => 'user',
 ]);
-assert_true($regUser['ok'] === true, 'Register new user with identity details');
+assert_true($regUser['ok'] === true, 'Register new @gmail.com user with identity details');
 
 $dupEmail = register_account([
     'first_name' => 'Clone', 'last_name' => 'User',
-    'email' => 'secret.person@example.test', 'password' => 'SecurePass99', 'confirm_password' => 'SecurePass99', 'role' => 'user'
+    'email' => 'secret.person@gmail.com', 'password' => 'SecurePass99', 'confirm_password' => 'SecurePass99', 'role' => 'user'
 ]);
 assert_true($dupEmail['ok'] === false, 'Reject duplicate email registration');
 
 $dupPhone = register_account([
     'first_name' => 'Clone', 'last_name' => 'Phone',
-    'email' => 'unique2@example.test', 'phone' => '+977-9801112233',
+    'email' => 'unique2@gmail.com', 'phone' => '+977-9801112233',
     'password' => 'SecurePass99', 'confirm_password' => 'SecurePass99', 'role' => 'user'
 ]);
 assert_true($dupPhone['ok'] === false, 'Reject duplicate phone (one account per identity)');
 
 $dupId = register_account([
     'first_name' => 'Clone', 'last_name' => 'ID',
-    'email' => 'unique3@example.test', 'id_number' => 'CIT-99887766',
+    'email' => 'unique3@gmail.com', 'id_number' => 'CIT-99887766',
     'password' => 'SecurePass99', 'confirm_password' => 'SecurePass99', 'role' => 'user'
 ]);
 assert_true($dupId['ok'] === false, 'Reject duplicate ID number (one account per identity)');
 
-$badLogin = attempt_login('secret.person@example.test', 'WrongPass');
+$badLogin = attempt_login('secret.person@gmail.com', 'WrongPass');
 assert_true($badLogin['ok'] === false, 'Reject wrong password login');
 
-$goodLogin = attempt_login('secret.person@example.test', 'SecurePass99');
+$goodLogin = attempt_login('secret.person@gmail.com', 'SecurePass99');
 assert_true($goodLogin['ok'] === true, 'Accept valid password login');
-$storedHash = $pdo->query("SELECT password_hash FROM users WHERE email='secret.person@example.test'")->fetchColumn();
+$storedHash = $pdo->query("SELECT password_hash FROM users WHERE email='secret.person@gmail.com'")->fetchColumn();
 assert_true($storedHash !== 'SecurePass99' && password_verify('SecurePass99', (string)$storedHash), 'Password stored hashed (not plaintext)');
 
 // Place a dummy protected document for secret user to verify admin-only access
@@ -257,14 +267,14 @@ try {
 
     echo "\n=== 6. User Portal Full E2E + Pending Verification Gate + Anonymous Post Creation ===\n";
     // Before Super Admin approves, newly registered user sees Waiting for Verification page
-    $uWaitLogin = login_via_http($baseUrl, $cUser, 'secret.person@example.test', 'SecurePass99');
+    $uWaitLogin = login_via_http($baseUrl, $cUser, 'secret.person@gmail.com', 'SecurePass99');
     assert_true(str_contains($uWaitLogin['url'], 'pending-verification.php') && str_contains($uWaitLogin['body'], 'Waiting for Admin Approval'), 'Unapproved user sees Waiting for Verification page upon login');
     $uDashBlocked = http_client("$baseUrl/dashboard/userdash/user-dashboard.php", $cUser, 'GET', [], false);
     assert_true($uDashBlocked['code'] === 302 && str_contains($uDashBlocked['redirect'], 'pending-verification.php'), 'Unapproved user blocked from dashboard until Admin approves');
 
     // Approve user via DB for rest of User Portal E2E (Admin approval UI + email tested in Section 8 & test_v6)
     $pdo->prepare("UPDATE users SET verification_status = 'verified', status = 'active' WHERE id = ?")->execute([(int)$regUser['user_id']]);
-    $uLogin = login_via_http($baseUrl, $cUser, 'secret.person@example.test', 'SecurePass99');
+    $uLogin = login_via_http($baseUrl, $cUser, 'secret.person@gmail.com', 'SecurePass99');
     assert_true(str_contains($uLogin['url'], 'user-dashboard.php'), 'Approved user login redirects to user-dashboard.php');
 
     // RBAC: User cannot open Admin or Psychologist pages
@@ -351,7 +361,7 @@ try {
     assert_true($anonCode !== '' && str_contains($pPostsHtml, $anonCode), 'Psychologist sees anonymous post code');
     assert_true(!str_contains($combinedPsych, 'SecretPerson'), 'ANONYMITY CHECK: First name NEVER leaked to psychologist');
     assert_true(!str_contains($combinedPsych, 'HiddenLast'), 'ANONYMITY CHECK: Last name NEVER leaked to psychologist');
-    assert_true(!str_contains($combinedPsych, 'secret.person@example.test'), 'ANONYMITY CHECK: Email NEVER leaked to psychologist');
+    assert_true(!str_contains($combinedPsych, 'secret.person@gmail.com'), 'ANONYMITY CHECK: Email NEVER leaked to psychologist');
     assert_true(!str_contains($combinedPsych, '9801112233'), 'ANONYMITY CHECK: Phone NEVER leaked to psychologist');
     assert_true(!str_contains($combinedPsych, 'CIT-99887766'), 'ANONYMITY CHECK: ID number NEVER leaked to psychologist');
 
@@ -432,7 +442,7 @@ try {
     // CSV export must contain post code & category, NEVER real user PII
     $csv = http_client("$baseUrl/admin/admin-reports.php?export=csv", $cAdmin);
     assert_true($csv['code'] === 200 && str_contains($csv['body'], $anonPost['anon_post_code']), 'Admin CSV export works');
-    assert_true(!str_contains($csv['body'], 'SecretPerson') && !str_contains($csv['body'], 'secret.person@example.test'), 'CSV export preserves anonymity (no PII)');
+    assert_true(!str_contains($csv['body'], 'SecretPerson') && !str_contains($csv['body'], 'secret.person@gmail.com'), 'CSV export preserves anonymity (no PII)');
 
     // XSS escaping test
     $cpPage2 = http_client("$baseUrl/dashboard/userdash/create-post.php", $cUser);
@@ -478,13 +488,13 @@ try {
 
     // Unverified psychologist cannot see posts
     $unvRes = register_account([
-        'first_name' => 'Unv', 'last_name' => 'Doc', 'email' => 'unv.doc@example.test',
+        'first_name' => 'Unv', 'last_name' => 'Doc', 'email' => 'unv.doc@gmail.com',
         'password' => 'Pass@1234', 'confirm_password' => 'Pass@1234',
         'role' => 'psychologist', 'license_number' => 'TMP-UNV-999', 'specialization' => 'General',
     ]);
     assert_true($unvRes['ok'] === true, 'Registered unverified psychologist for gate test');
     $cUnv = tempnam(sys_get_temp_dir(), 'cc_unv_');
-    login_via_http($baseUrl, $cUnv, 'unv.doc@example.test', 'Pass@1234');
+    login_via_http($baseUrl, $cUnv, 'unv.doc@gmail.com', 'Pass@1234');
     $unvPostsHtml = http_client("$baseUrl/psychologist/psychologist-posts.php", $cUnv)['body'];
     assert_true(!str_contains($unvPostsHtml, 'E2E Anonymous Stress Concern'), 'Unverified psychologist CANNOT read anonymous posts');
     @unlink($cUnv);
@@ -492,7 +502,7 @@ try {
     echo "\n=== 10. v1.4.0 Features: Password Reset, Strong Policy, Notifs & Double-Booking ===\n";
     // Weak password rejected
     $weakRes = register_account([
-        'first_name' => 'Weak', 'last_name' => 'Pass', 'email' => 'weak@example.test',
+        'first_name' => 'Weak', 'last_name' => 'Pass', 'email' => 'weak@gmail.com',
         'password' => 'abc123', 'confirm_password' => 'abc123', 'role' => 'user',
     ]);
     assert_true($weakRes['ok'] === false && str_contains($weakRes['error'], '8 characters'), 'Weak 6-char password rejected by strong policy');
@@ -503,7 +513,7 @@ try {
     assert_no_php_errors($fpGet['body'], '/public/forgot-password.php');
     $fpPost = http_client("$baseUrl/public/forgot-password.php", $cGuest, 'POST', [
         '_csrf_token' => extract_csrf($fpGet['body']),
-        'email'       => 'secret.person@example.test',
+        'email'       => 'secret.person@gmail.com',
     ]);
     assert_true(str_contains($fpPost['body'], 'reset-password.php?token='), 'Dev mode shows expiring one-time reset link');
     preg_match('/reset-password\.php\?token=([a-f0-9]+)/i', $fpPost['body'], $tm);
@@ -524,7 +534,7 @@ try {
     assert_true(str_contains($rpReuse['body'], 'invalid, already used, or has expired'), 'Single-use reset token cannot be reused');
 
     // Verify new password works
-    $newLoginCheck = attempt_login('secret.person@example.test', 'NewStrongPass99');
+    $newLoginCheck = attempt_login('secret.person@gmail.com', 'NewStrongPass99');
     assert_true($newLoginCheck['ok'] === true, 'Login succeeds with newly reset password');
 
     // Psychologist & Admin notification inbox pages
@@ -564,7 +574,7 @@ try {
 
     // Self-service account deletion removes user + unlinks uploaded file
     $delUser = register_account([
-        'first_name' => 'SelfDel', 'last_name' => 'User', 'email' => 'selfdel@example.test',
+        'first_name' => 'SelfDel', 'last_name' => 'User', 'email' => 'selfdel@gmail.com',
         'password' => 'DeleteMe99', 'confirm_password' => 'DeleteMe99', 'role' => 'user',
     ]);
     assert_true($delUser['ok'] === true, 'Created temp account for self-delete test');
@@ -574,7 +584,7 @@ try {
     $pdo->prepare("UPDATE users SET id_document_path = ?, verification_status = 'verified' WHERE id = ?")->execute(['uploads/documents/' . $delFileName, (int)$delUser['user_id']]);
 
     $cDel = tempnam(sys_get_temp_dir(), 'cc_del_');
-    login_via_http($baseUrl, $cDel, 'selfdel@example.test', 'DeleteMe99');
+    login_via_http($baseUrl, $cDel, 'selfdel@gmail.com', 'DeleteMe99');
     $sPage = http_client("$baseUrl/dashboard/userdash/settings.php", $cDel);
     $delPost = http_client("$baseUrl/dashboard/userdash/settings.php", $cDel, 'POST', [
         '_csrf_token'             => extract_csrf($sPage['body']),
@@ -582,7 +592,7 @@ try {
         'confirm_delete_password' => 'DeleteMe99',
     ]);
     assert_true(str_contains($delPost['body'], 'permanently deleted'), 'Self-service account deletion completes cleanly');
-    assert_true((int)$pdo->query("SELECT COUNT(*) FROM users WHERE email='selfdel@example.test'")->fetchColumn() === 0, 'Deleted user removed from DB');
+    assert_true((int)$pdo->query("SELECT COUNT(*) FROM users WHERE email='selfdel@gmail.com'")->fetchColumn() === 0, 'Deleted user removed from DB');
     assert_true(!file_exists($delFileFull), 'Deleted user uploaded ID document unlinked from disk');
     @unlink($cDel);
 
@@ -601,7 +611,7 @@ try {
     // Psychologist sees message with STRICT ANONYMITY (no PII leak!)
     $pChatPage = http_client("$baseUrl/psychologist/session-chat.php?id=$chatApptId", $cPsych);
     assert_true($pChatPage['code'] === 200 && str_contains($pChatPage['body'], 'sharing privately inside CareConnect chat'), 'Psychologist reads message in session chat');
-    assert_true(str_contains($pChatPage['body'], 'Anonymous Client') && !str_contains($pChatPage['body'], 'SecretPerson') && !str_contains($pChatPage['body'], 'secret.person@example.test'), 'ANONYMITY CHECK: Session chat hides client PII from psychologist');
+    assert_true(str_contains($pChatPage['body'], 'Anonymous Client') && !str_contains($pChatPage['body'], 'SecretPerson') && !str_contains($pChatPage['body'], 'secret.person@gmail.com'), 'ANONYMITY CHECK: Session chat hides client PII from psychologist');
     assert_no_php_errors($pChatPage['body'], 'psychologist session-chat.php');
 
     // Psychologist replies inside chat

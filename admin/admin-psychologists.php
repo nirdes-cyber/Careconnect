@@ -33,7 +33,7 @@ if (is_post()) {
         }
         log_audit((int)$admin['id'], 'verify_psychologist', 'user', $pid, 'Verified ' . $psych['license_number']);
         cc_send_approval_email((string)$psych['email'], $psych['first_name'] . ' ' . $psych['last_name'], 'Psychologist');
-        flash('success', $psych['first_name'] . ' ' . $psych['last_name'] . ' is now verified & active (approval email sent)!');
+        flash('success', $psych['first_name'] . ' ' . $psych['last_name'] . ' is now verified & active! ' . cc_mail_status_note());
     } elseif ($action === 'suspend') {
         $pdo->prepare("UPDATE users SET status = 'suspended', updated_at = ? WHERE id = ?")->execute([sql_now(), $pid]);
         log_audit((int)$admin['id'], 'suspend_psychologist', 'user', $pid, $psych['email']);
@@ -102,6 +102,13 @@ require __DIR__ . '/../includes/layouts/admin_header.php';
                 <span class="stat-badge pending"><i class="bi bi-clock"></i> <?= $pendingCount ?> Pending</span>
             </div>
         </div>
+
+        <?php if ($pendingCount > 0 && $verifFilter !== 'pending'): ?>
+        <div class="cc-alert cc-alert-warning" style="margin-bottom:16px;justify-content:space-between;flex-wrap:wrap;" role="alert">
+            <span><i class="bi bi-person-badge"></i> <strong><?= $pendingCount ?> psychologist<?= $pendingCount === 1 ? '' : 's' ?></strong> awaiting credential review &amp; approval (listed first below).</span>
+            <a href="<?= e(url('admin/admin-psychologists.php?verification=pending')) ?>" class="cc-btn cc-btn-primary cc-btn-sm">Filter Pending Only</a>
+        </div>
+        <?php endif; ?>
 
         <form method="GET" class="search-filter-bar">
             <div class="search-box">

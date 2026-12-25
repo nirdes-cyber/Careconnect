@@ -92,7 +92,7 @@ if (is_post()) {
                 cc_send_approval_email((string)$row['contact_email'], (string)$row['name'], 'Partner Organization');
             }
             log_audit((int)$admin['id'], 'approve_organization', 'organization', $orgId, "Approved {$row['name']} ({$row['org_code']})");
-            flash('success', "Organization \"{$row['name']}\" approved & activated (approval email sent)!");
+            flash('success', "Organization \"{$row['name']}\" approved & activated! " . cc_mail_status_note());
         }
         redirect('admin/admin-organizations.php');
     }
@@ -118,7 +118,7 @@ $orgs = $pdo->query(
             (SELECT COUNT(*) FROM users u WHERE u.organization_id = o.id AND u.role = 'psychologist') AS doctor_count,
             (SELECT COUNT(*) FROM users u WHERE u.organization_id = o.id AND u.role = 'user') AS member_count
      FROM organizations o
-     ORDER BY o.created_at DESC, o.id DESC"
+     ORDER BY CASE o.status WHEN 'pending' THEN 0 ELSE 1 END, o.created_at DESC, o.id DESC"
 )->fetchAll();
 
 $orgAdmins = $pdo->query(
